@@ -13,6 +13,8 @@ LC_REQUIREMENT = "aei-link-clearance>=0.3.0,<0.5"   # 0.2.0 corrected the earth-
 def test_missing_requirements_reports_only_absent_packages(monkeypatch):
     monkeypatch.setattr(dependencies, "_is_installed", lambda name: name != "aei_link_clearance")
     assert dependencies.missing_requirements() == [LC_REQUIREMENT]
+    monkeypatch.setattr(dependencies, "_is_installed", lambda name: name != "pandas")
+    assert dependencies.missing_requirements() == ["pandas"]                # numpy/pandas come from QGIS and are checked too
 
 
 def test_missing_requirements_empty_when_all_present(monkeypatch):
@@ -20,18 +22,18 @@ def test_missing_requirements_empty_when_all_present(monkeypatch):
     assert dependencies.missing_requirements() == []
 
 
-def test_install_message_names_the_packages_to_install():
+def test_install_message_names_the_missing_package_and_says_reinstall_not_pip():
     msg = dependencies.install_message([LC_REQUIREMENT], detail="No module named 'aei_link_clearance'")
-    assert f"pip install '{LC_REQUIREMENT}'" in msg      # quoted: an unquoted '>' or '<' is a shell redirect
-    assert "No module named" in msg
+    assert LC_REQUIREMENT in msg and "No module named" in msg
+    assert "Manage and Install Plugins" in msg and "restart QGIS" in msg
+    assert "pip" not in msg and "Python Console" not in msg
 
 
 def test_install_message_when_nothing_is_missing_does_not_claim_packages_are_missing():
     msg = dependencies.install_message([], detail="cannot import name 'x'")
     assert "missing" not in msg
     assert "cannot import name 'x'" in msg
-    for _, pip in dependencies.REQUIREMENTS:
-        assert pip in msg
+    assert "Manage and Install Plugins" in msg and "pip" not in msg
 
 
 def test_requirements_txt_matches_requirements_list():
@@ -46,8 +48,10 @@ def test_link_clearance_requires_the_corrected_release_line():
     assert ("aei_link_clearance", LC_REQUIREMENT) in dependencies.REQUIREMENTS
 
 
-def test_install_message_does_not_quote_plain_requirements():
-    assert "pip install skyfield" in dependencies.install_message(["skyfield"])
+def test_numpy_or_pandas_missing_points_at_qgis_not_at_the_plugin():
+    msg = dependencies.install_message(["pandas"])
+    assert "QGIS's Python has no pandas" in msg and "python3-pandas" in msg and "pip" not in msg
+    assert "reinstall Velorona" not in msg
 
 
 def test_installed_link_clearance_is_inside_the_declared_range():
@@ -79,8 +83,8 @@ def test_supported_library_versions_give_no_warning(monkeypatch, v):
 def test_out_of_range_library_warns_with_the_fix(monkeypatch, v):
     _installed(monkeypatch, v)
     w = dependencies.library_range_warning()
-    assert v in w and "aei-link-clearance>=0.3.0,<0.5" in w and "Python Console" in w and "restart QGIS" in w
-    assert "'aei-link-clearance>=0.3.0,<0.5'" in w and w.count("Plugins > Python Console") == 1
+    assert v in w and "aei-link-clearance>=0.3.0,<0.5" in w and "restart QGIS" in w and "Manage and Install Plugins" in w
+    assert "pip" not in w and "Python Console" not in w
 
 
 def test_not_installed_or_unreadable_version_is_not_reported_here(monkeypatch):
@@ -90,36 +94,37 @@ def test_not_installed_or_unreadable_version_is_not_reported_here(monkeypatch):
     assert dependencies.library_range_warning() == ""       # unknown is not a problem report
 
 
-def test_missing_message_offers_the_python_console_route():
-    msg = dependencies.install_message([LC_REQUIREMENT])
-    assert "Plugins > Python Console" in msg and "from pip._internal.cli.main import main" in msg and "restart QGIS" in msg
+def test_no_message_tells_the_user_to_run_pip():
+    """2.0.0: everything ships inside the plugin; the only repair is reinstalling it (or, for numpy/pandas, QGIS's own packages)."""
+    for msg in (dependencies.install_message([LC_REQUIREMENT]), dependencies.install_message([]), dependencies.install_message(["numpy", "skyfield"])):
+        assert "pip" not in msg and "Python Console" not in msg
 
 
-def test_old_library_refusal_names_the_version_needed_and_how_to_install():
+def test_old_library_refusal_names_the_version_needed_and_how_to_repair():
     import aei_link_clearance.terrain as t
     from types import SimpleNamespace
     from core.validation import LibraryOutOfDateError, require_corrected_clearance
     with pytest.raises(LibraryOutOfDateError) as exc:
         require_corrected_clearance(SimpleNamespace())
-    assert "aei-link-clearance>=0.3.0,<0.5" in str(exc.value) and "Python Console" in str(exc.value) and t is not None
+    assert "aei-link-clearance>=0.3.0,<0.5" in str(exc.value) and "Manage and Install Plugins" in str(exc.value) and "pip" not in str(exc.value) and t is not None
 
 
 def test_old_rain_library_alone_is_flagged_with_its_own_fix(monkeypatch):
     _installed(monkeypatch, "0.3.0", {"aei-microwave-link-exposure": "0.1.5"})
     w = dependencies.library_range_warning()
     assert "aei-microwave-link-exposure 0.1.5" in w and "aei-microwave-link-exposure>=0.2.0,<0.4" in w and "P.838-3" in w
-    assert "aei-link-clearance" not in w.split("In QGIS")[0]
+    assert "aei-link-clearance" not in w.split("Velorona bundles")[0]
     _installed(monkeypatch, "0.3.0", {"aei-microwave-link-exposure": "0.2.0"})
     assert dependencies.library_range_warning() == ""
 
 
-def test_a_library_without_the_elevation_seam_is_refused_with_the_install_command():
+def test_a_library_without_the_elevation_seam_is_refused_with_the_repair_instruction():
     from types import SimpleNamespace
     from core.validation import LibraryOutOfDateError, require_elevation_seam
     for old in (SimpleNamespace(), SimpleNamespace(OpenMeteoProvider=object)):          # 0.2.x has neither provider / only one
         with pytest.raises(LibraryOutOfDateError) as exc:
             require_elevation_seam(old)
-        assert "aei-link-clearance>=0.3.0,<0.5" in str(exc.value) and "Python Console" in str(exc.value) and "restart QGIS" in str(exc.value)
+        assert "aei-link-clearance>=0.3.0,<0.5" in str(exc.value) and "restart QGIS" in str(exc.value) and "pip" not in str(exc.value)
     import aei_link_clearance
     require_elevation_seam(aei_link_clearance)                                           # the pinned library passes
 
