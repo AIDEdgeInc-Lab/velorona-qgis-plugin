@@ -6,7 +6,11 @@
 Checks: exactly one top-level folder named velorona; metadata.txt version (and the expected one, if given); the files QGIS needs; the runtime
 modules the USA support adds; NOTHING development-only (tests, parity, tools, .git, any dotted or *_cache folder, private-looking names); NO USA data of any kind (no tile folders, no FCC/US
 fixtures or extracts, no file named like a pack index, nothing over 20 MB); the Canadian snapshot present and unchanged in size class.
+2.0.0: the bundled packages (_vendor/, VENDOR_MANIFEST.json) and their licences are present; NO binary of any kind; no token, private key,
+local home path or private/preview URL in any shipped text file.
 """
+import json
+import re
 import os
 import sys
 import zipfile
@@ -15,7 +19,15 @@ REQUIRED = ["velorona/__init__.py", "velorona/metadata.txt", "velorona/plugin.py
             "velorona/data/fixed_service_snapshot.json", "velorona/core/countries/usa.py", "velorona/core/countries/base.py",
             "velorona/core/countries/canada.py", "velorona/core/countries/usa_fields.py", "velorona/core/record_source.py",
             "velorona/core/evidence_record.py", "velorona/core/validation.py", "velorona/core/engines/terrestrial.py",
-            "velorona/core/batch.py", "velorona/core/processing/provider.py", "velorona/core/processing/terrain_batch.py"]
+            "velorona/core/batch.py", "velorona/core/processing/provider.py", "velorona/core/processing/terrain_batch.py",
+            "velorona/vendor_bootstrap.py", "velorona/THIRD_PARTY_LICENSES", "velorona/_vendor/VENDOR_MANIFEST.json", "velorona/_vendor/THIRD_PARTY_LICENSES"]
+BINARY_SUFFIXES = (".so", ".pyd", ".dll", ".dylib", ".exe")
+ALLOWED_PRIVATE_LOOKING = {"velorona/_vendor/_fallback/certifi/cacert.pem"}      # public CA bundle (certifi), not a key
+SECRET_PATTERNS = [re.compile(p) for p in (r"ghp_[A-Za-z0-9]{20,}", r"github_pat_[A-Za-z0-9_]{20,}", r"gh[osu]_[A-Za-z0-9]{20,}", r"AKIA[0-9A-Z]{16}",
+                                           r"-----BEGIN [A-Z ]*PRIVATE KEY-----", r"xox[baprs]-[A-Za-z0-9-]{10,}", r"sk-[A-Za-z0-9]{32,}")]
+# Plugin's own files only (vendored packages are third-party code and legitimately mention e.g. localhost in docstrings).
+LOCAL_PATTERNS = [re.compile(p) for p in (r"/Users/[A-Za-z]", r"/home/[a-z]", r"[A-Za-z]:\\Users\\", r"/private/tmp/", r"\.pages\.dev",
+                                          r"trycloudflare\.com", r"localhost:\d", r"127\.0\.0\.1:\d", r"velorona-repos")]
 FORBIDDEN_PREFIX = ["velorona/tests/", "velorona/parity/", "velorona/tools/", "velorona/examples/", "velorona/docs/acceptance/", "velorona/docs/FINALIZATION_STATUS.md", "velorona/docs/UI_INTEGRATION_AUDIT.md", "velorona/.git", "velorona/dist/", "velorona/docs/_"]
 MAX_FILE_BYTES = 20 * 1024 * 1024
 
@@ -36,7 +48,7 @@ def main(path, expected=None):
         if any(p.startswith(".") or p.endswith("_cache") or p in ("__pycache__", "node_modules") for p in parts):
             problems.append(f"hidden, cache or environment entry shipped: {i.filename}")
         low_parts = [p.lower() for p in parts]
-        if any(p in ("_private", "private", "secrets", "audit", "backup") or p.endswith((".pem", ".key", ".p12")) or p.startswith(("id_rsa", ".env")) for p in low_parts):
+        if i.filename not in ALLOWED_PRIVATE_LOOKING and any(p in ("_private", "private", "secrets", "audit", "backup") or p.endswith((".pem", ".key", ".p12")) or p.startswith(("id_rsa", ".env")) for p in low_parts):
             problems.append(f"possibly private entry shipped: {i.filename}")
     for n in names:
         if any(n.startswith(p) for p in FORBIDDEN_PREFIX) or "__pycache__" in n or n.endswith((".pyc", ".DS_Store")):
@@ -47,6 +59,32 @@ def main(path, expected=None):
     for i in infos:
         if i.file_size > MAX_FILE_BYTES:
             problems.append(f"{i.filename} is {i.file_size} bytes (> {MAX_FILE_BYTES})")
+    for n in names:
+        if n.lower().endswith(BINARY_SUFFIXES):
+            problems.append(f"binary shipped (plugins.qgis.org rejects binaries): {n}")
+    for i in infos:
+        if i.file_size > 5 * 1024 * 1024 or not i.filename.endswith((".py", ".txt", ".md", ".json", ".cfg", ".csv", ".ui", ".qml", ".html", ".svg", "LICENSE", "LICENSES", "METADATA", "RECORD")):
+            continue
+        text = z.read(i.filename).decode("utf-8", "replace")
+        for pat in SECRET_PATTERNS:
+            if pat.search(text):
+                problems.append(f"possible token or private key in {i.filename} ({pat.pattern})")
+        if not i.filename.startswith("velorona/_vendor/"):
+            for pat in LOCAL_PATTERNS:
+                m = pat.search(text)
+                if m:
+                    problems.append(f"local path or private URL in {i.filename}: {text[max(0, m.start() - 30):m.end() + 30]!r}")
+    if "velorona/_vendor/VENDOR_MANIFEST.json" in names:
+        manifest = json.loads(z.read("velorona/_vendor/VENDOR_MANIFEST.json"))
+        for dist, info in sorted(manifest.items()):
+            base = "velorona/_vendor/" + ("_fallback/" if info["placement"] == "fallback" else "")
+            for imp in info["import_names"]:
+                if f"{base}{imp}/__init__.py" not in names and f"{base}{imp}.py" not in names:
+                    problems.append(f"bundled package {dist} has no {base}{imp}")
+            for lic in info["licence_files"]:
+                if f"velorona/_vendor/{lic}" not in names:
+                    problems.append(f"bundled package {dist}: licence file {lic} missing")
+            notes.append(f"bundled: {dist} {info['version']} ({info['licence']}, {info['placement']})")
     meta = dict(line.split("=", 1) for line in z.read("velorona/metadata.txt").decode().splitlines() if "=" in line and not line.startswith(" "))
     version = meta.get("version", "").strip()
     notes.append(f"metadata.txt: name={meta.get('name')} version={version} qgisMinimumVersion={meta.get('qgisMinimumVersion')}")

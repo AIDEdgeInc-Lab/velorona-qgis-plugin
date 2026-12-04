@@ -125,3 +125,15 @@ def test_the_suite_runs_against_the_bundled_copies_and_pure_python_sgp4():
     assert sgp4.api.accelerated is False
     assert aei_link_clearance.__file__.startswith(vendor_bootstrap.VENDOR) and skyfield.__file__.startswith(vendor_bootstrap.VENDOR)
     assert any(line == "sgp4 implementation: pure Python" for line in vendor_bootstrap.report_lines())
+
+
+def test_the_build_binary_scan_catches_suffixes_and_renamed_binaries(tmp_path):
+    import build_plugin
+    path = tmp_path / "p.zip"
+    with zipfile.ZipFile(path, "w") as z:
+        z.writestr("velorona/ok.py", "x = 1\n")
+        z.writestr("velorona/_vendor/sgp4/_wrapper.cpython-312-darwin.so", b"\xcf\xfa\xed\xfe....")
+        z.writestr("velorona/_vendor/x/renamed.py", b"\x7fELF\x02\x01")
+        z.writestr("velorona/a.DLL", b"MZ..")
+    found = build_plugin.binary_entries(str(path))
+    assert len(found) == 3 and not any("ok.py" in f for f in found)
