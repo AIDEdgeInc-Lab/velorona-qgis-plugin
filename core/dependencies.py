@@ -95,8 +95,9 @@ def install_message(missing: list[str], detail: str = "") -> str:
     bundled = [m for m in missing if m not in from_qgis]
     parts = [f"Velorona could not start{tail}."]
     if from_qgis:
-        parts.append(f"QGIS's Python has no {' or '.join(from_qgis)}. They come with the QGIS installers for Windows and macOS; on Linux, install "
-                     f"your distribution's {' and '.join('python3-' + m for m in from_qgis)} package, then restart QGIS.")
+        parts.append(f"QGIS's Python has no {' or '.join(from_qgis)}, which Velorona's libraries use and which normally come with QGIS. On Linux, "
+                     f"install your distribution's {' and '.join('python3-' + m for m in from_qgis)} package; otherwise reinstall QGIS with its "
+                     "standard installer. Then restart QGIS.")
     if bundled:
         parts.append(f"The plugin folder is missing {', '.join(bundled)}: {REINSTALL}.")
     return " ".join(parts)
