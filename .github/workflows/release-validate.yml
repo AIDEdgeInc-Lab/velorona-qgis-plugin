@@ -59,8 +59,7 @@ jobs:
         env:
           VERSION: ${{ needs.consistency.outputs.version }}
         run: |
-          ./tools/package.sh
-          python3 tools/verify_package.py "dist/velorona-${VERSION}.zip" "$VERSION"
+          python3 tools/build_plugin.py   # vendor (sha256-verified) + package + binary scan + verify
           (cd dist && sha256sum "velorona-${VERSION}.zip" | tee SHA256SUMS)
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -97,10 +96,15 @@ jobs:
           mkdir -p "$VELORONA_TEST_PROFILE/python/plugins"
           python3 -c "import zipfile,glob; zipfile.ZipFile(glob.glob('rc/velorona-*.zip')[0]).extractall('$VELORONA_TEST_PROFILE/python/plugins')"
           find "$VELORONA_TEST_PROFILE/python/plugins/velorona" -maxdepth 1 | head
-      - name: Runtime dependencies next to the QGIS bindings
+      - name: Runtime next to the QGIS bindings (2.0.0 clean install -- NO aei libraries or skyfield are installed; they ship in the zip)
         run: |
           python3 -m venv --system-site-packages "$RUNNER_TEMP/venv"
-          "$RUNNER_TEMP/venv/bin/pip" install -r src/requirements-dev.txt
+          # numpy/pandas come from QGIS (desktop installers include them). The qgis/qgis image may lack pandas, as a Linux distro QGIS can:
+          # install only that, and say so, so the job tests the bundled libraries and nothing else.
+          "$RUNNER_TEMP/venv/bin/python" -c "import pandas" 2>/dev/null || { echo "::notice::QGIS image has no pandas; installing pandas only"; "$RUNNER_TEMP/venv/bin/pip" install pandas; }
+          for m in aei_link_clearance aei_mw_exposure aei_geo_features aei_history_contract skyfield sgp4 jplephem; do
+            "$RUNNER_TEMP/venv/bin/python" -c "import importlib.util,sys; sys.exit(importlib.util.find_spec('$m') is not None)" || { echo "::error::$m is importable before the plugin: not a clean install"; exit 1; }
+          done
       - name: Whole workflow from the installed copy
         # run_qgis_suite.py tolerates ONLY an abort at shutdown after a complete N/N pass (QGIS 4.0.3 exitQgis teardown),
         # with a visible warning; any failed or missing assertion still fails the job.

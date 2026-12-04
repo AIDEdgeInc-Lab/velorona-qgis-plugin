@@ -77,6 +77,18 @@ check("no development repo path leaked into sys.path",
       not any(p.startswith(REPO) for p in sys.path))
 check("classFactory is exposed", callable(velorona.classFactory))
 
+print("\n== bundled libraries (2.0.0) ==")
+# QGIS calls classFactory() before anything imports a plugin submodule, and classFactory's first step is vendor_bootstrap.activate().
+# This script imports submodules before calling classFactory, so it takes that same first step here (activate() is idempotent).
+import importlib.util  # noqa: E402
+from velorona import vendor_bootstrap  # noqa: E402
+
+check("bundled _vendor/ folder shipped and activated", vendor_bootstrap.activate())
+for mod in ("aei_link_clearance", "aei_mw_exposure", "aei_geo_features", "aei_history_contract", "skyfield", "sgp4", "jplephem"):
+    spec = importlib.util.find_spec(mod)
+    check(f"{mod} resolves to the installed _vendor/", spec is not None and spec.origin.startswith(os.path.join(origin, "_vendor")),
+          spec.origin.replace(origin, "<plugin>") if spec else "not importable")
+
 print("\n== bundled assets ==")
 for rel in ("data/fixed_service_snapshot.json", "data/satnogs_snapshot.json",
             "metadata.txt", "__init__.py", "plugin.py"):

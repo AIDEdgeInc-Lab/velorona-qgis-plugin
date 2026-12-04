@@ -4,7 +4,7 @@
 #   unit      pytest on Python 3.12 / 3.13; only the two documented skips are tolerated (tools/check_skips.py)
 #   enums     Qt6 unscoped-enum / removed-idiom checker (the plugin targets QGIS 4 / Qt6 only)
 #   security  bandit, medium severity and above
-#   package   tools/package.sh + tools/verify_package.py on the exact zip that would be released
+#   package   tools/build_plugin.py (vendor + package.sh + binary scan + verify_package.py) on the exact zip that would be released
 #
 # Advisory lane (continue-on-error) until it has been green on main for 3 consecutive runs, then flip it to required:
 #   qgis-offline   the two QGIS suites that make NO network calls (USA synthetic pack, UI polish) in real QGIS 4.0 (the
@@ -47,6 +47,8 @@ jobs:
         with:
           python-version: ${{ matrix.python-version }}
       - run: python -m pip install --upgrade pip && python -m pip install -r requirements-dev.txt
+      - name: Bundled dependencies (2.0.0) -- the suite runs against _vendor/, what the ZIP ships
+        run: python tools/vendor_deps.py
       - name: pytest
         run: python -m pytest tests -q -rs --junitxml=pytest.xml
       - name: Only the documented skips are allowed
@@ -91,8 +93,7 @@ jobs:
       - name: Build, verify, checksum
         run: |
           version="$(sed -n 's/^version=//p' metadata.txt | tr -d '[:space:]')"
-          ./tools/package.sh
-          python3 tools/verify_package.py "dist/velorona-${version}.zip" "$version"
+          python3 tools/build_plugin.py   # vendor (sha256-verified) + package + binary scan + verify
           (cd dist && sha256sum "velorona-${version}.zip" | tee SHA256SUMS)
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
