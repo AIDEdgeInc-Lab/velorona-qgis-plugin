@@ -1,7 +1,9 @@
 """Makes the aei_* libraries importable for the unit tests.
 
-QGIS's Python has them pip-installed; a plain system Python usually does not, so
-fall back to the sibling checkouts next to this repo (velorona-repos/aei-*/src).
+2.0.0: when the bundled copies exist (_vendor/, built by tools/vendor_deps.py from tools/vendor.lock) the suite runs against exactly those,
+through the same vendor_bootstrap.activate() the plugin uses, so the tests exercise what the ZIP ships (including the pure-Python sgp4).
+Set VELORONA_TEST_SYSTEM_LIBS=1 to test the libraries installed in the running Python instead. Without _vendor/ the old behaviour applies:
+installed libraries, falling back to the sibling checkouts next to this repo (velorona-repos/aei-*/src).
 
 aei_link_clearance is deliberately NOT in that fallback: the plugin requires the released PyPI package (>=0.2.0,<0.3), and a sibling
 directory of that name is the Map repo, not the library. Install it with pip."""
@@ -11,6 +13,11 @@ import sys
 
 _ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, _ROOT)
+
+if not os.environ.get("VELORONA_TEST_SYSTEM_LIBS"):
+    import vendor_bootstrap  # noqa: E402
+
+    vendor_bootstrap.activate()
 
 _SIBLINGS = {
     "aei_mw_exposure": "aei-microwave-link-exposure",

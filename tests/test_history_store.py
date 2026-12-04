@@ -250,5 +250,5 @@ def test_without_the_shared_contract_history_is_off_with_a_plain_instruction_and
     monkeypatch.setattr(H, "_contract", missing)
     s = HistoryStore(str(tmp_path / "h.sqlite"), clock=lambda: NOW)
     report = s.add_many([rec()])
-    assert report.error == "unavailable" and report.written == 0 and "aei-history-contract" in report.user_text() and "Python Console" in report.user_text()
+    assert report.error == "unavailable" and report.written == 0 and "aei-history-contract" in report.user_text() and "Manage and Install Plugins" in report.user_text() and "pip" not in report.user_text()
     assert not H.contract_available()

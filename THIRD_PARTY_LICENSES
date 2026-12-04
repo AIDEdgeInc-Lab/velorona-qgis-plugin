@@ -1,0 +1,27 @@
+Third-party software bundled with Velorona for QGIS
+=====================================================
+
+Velorona for QGIS is licensed GPL-2.0-or-later (see LICENSE). Since 2.0.0 the plugin ZIP bundles the pure-Python packages below in
+_vendor/, so no separate Python installation is needed. Each package keeps its own licence; the full texts are in
+_vendor/LICENSES/<package>-<version>/ and in each package's .dist-info folder. Generated from tools/vendor.lock by tools/vendor_deps.py
+(sha256 of every wheel is pinned there).
+
+  package                        version      licence     wheel
+  aei-link-clearance             0.4.0        Apache-2.0  aei_link_clearance-0.4.0-py3-none-any.whl
+  aei-microwave-link-exposure    0.3.1        Apache-2.0  aei_microwave_link_exposure-0.3.1-py3-none-any.whl
+  aei-geo-features               0.1.5        Apache-2.0  aei_geo_features-0.1.5-py3-none-any.whl
+  aei-history-contract           0.2.1        Apache-2.0  aei_history_contract-0.2.1-py3-none-any.whl
+  skyfield                       1.55         MIT         skyfield-1.55-py3-none-any.whl
+  jplephem                       2.24         MIT         jplephem-2.24-py3-none-any.whl
+  sgp4                           2.27         MIT         sgp4-2.27-py3-none-any.whl
+  certifi                        2026.11.20   MPL-2.0     certifi-2026.11.20-py3-none-any.whl
+
+Not bundled (provided by QGIS's own Python): numpy, pandas, requests and its dependencies.
+
+Licence compatibility with GPL-2.0-or-later:
+  - MIT (skyfield, jplephem, sgp4): permissive, compatible with GPL-2.0 and GPL-3.0.
+  - MPL-2.0 (certifi): compatible with the GNU GPL through MPL-2.0 section 3.3 (the file carries no "Incompatible With Secondary
+    Licenses" notice). certifi's files are bundled unmodified.
+  - Apache-2.0 (aei-link-clearance, aei-microwave-link-exposure, aei-geo-features, aei-history-contract): compatible with GPL-3.0, not
+    with GPL-2.0-only. Because Velorona is GPL-2.0-OR-LATER, the combined ZIP is distributed under the terms of GPL-3.0 (or later).
+    These four packages are published by AID Edge Inc., the author of this plugin.

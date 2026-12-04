@@ -23,7 +23,11 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 REPOS = os.path.dirname(ROOT)
 sys.path.insert(0, ROOT)
 import importlib.util
-# Installed (PyPI) packages win; a sibling checkout is used only for a library that is not installed. aei-link-clearance has no
+# 2.0.0: the bundled copies (_vendor/, what the ZIP ships) win, exactly as at plugin load; VELORONA_TEST_SYSTEM_LIBS=1 tests installed ones.
+if not os.environ.get("VELORONA_TEST_SYSTEM_LIBS"):
+    import vendor_bootstrap  # noqa: E402
+    vendor_bootstrap.activate()
+# Otherwise installed (PyPI) packages win; a sibling checkout is used only for a library that is not installed. aei-link-clearance has no
 # sibling fallback: the plugin requires the released package (>=0.3.0,<0.4).
 for mod, r in (("aei_mw_exposure", "aei-microwave-link-exposure"), ("aei_geo_features", "aei-geo-features")):
     if importlib.util.find_spec(mod) is None:

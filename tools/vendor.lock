@@ -1,0 +1,16 @@
+# Velorona for QGIS -- vendored Python packages (tools/vendor_deps.py reads this file; tools/build_plugin.py calls it).
+# One wheel per line:  <distribution> <version> <sha256> <licence (SPDX)> <placement> <url>
+#   placement: front    -> <plugin>/_vendor/           (prepended to sys.path, so these exact versions win over anything installed)
+#              fallback -> <plugin>/_vendor/_fallback/ (appended to sys.path: used only when QGIS's Python lacks the package, so
+#                                                       QGIS's own CA bundle is never replaced for other plugins)
+# Every wheel must be pure Python (py3-none-any); the build fails on any binary. numpy and pandas come from QGIS and are NOT vendored.
+# Ranges respected: requirements.txt (aei-link-clearance>=0.3.0,<0.5; aei-microwave-link-exposure>=0.2.0,<0.4; aei-history-contract>=0.2.0,<0.3).
+# sgp4: the py3-none-any wheel has no compiled _sgp4 / wrapper module, so sgp4.api falls back to its pure-Python model.
+aei-link-clearance 0.4.0 dfb0cb1dba91e5e0bf520998c151a3b47005db161e8eba6a97e4bab2551ad72d Apache-2.0 front https://files.pythonhosted.org/packages/77/6d/a7c8cbb6138efb37bd3156f6d621ba7351688c71f6c010ffe03eac96220a/aei_link_clearance-0.4.0-py3-none-any.whl
+aei-microwave-link-exposure 0.3.1 d3008203cea410daafb4e6f27dab278b5d97014978c0be896972f49f67fa1e45 Apache-2.0 front https://files.pythonhosted.org/packages/ef/2f/de8c54e0bb7a0e48686b6fdf30ab8559558931f5dbdc16ccb29e13db959b/aei_microwave_link_exposure-0.3.1-py3-none-any.whl
+aei-geo-features 0.1.5 7585a61ba5caa285ff367983c4e3316987d16f021eddf2a9d7b8c957267f3df9 Apache-2.0 front https://files.pythonhosted.org/packages/5e/30/ae0ad6b6ab5d35d45b1ec3b1b2b8befa75b0e936169911d550bf8c926416/aei_geo_features-0.1.5-py3-none-any.whl
+aei-history-contract 0.2.1 48dbb2079aaa6e08ba27eab9d3ae4edd5f9eb3c0af926aad9e2cb228685b3c8a Apache-2.0 front https://files.pythonhosted.org/packages/61/3f/2ab49a9b52341b419db8c228e9c72c90281d604c421115afbe511bae604a/aei_history_contract-0.2.1-py3-none-any.whl
+skyfield 1.55 9f98964855067460c94aa81a337194136f4a97a62ba8bbbfac1b8556f2b66ad4 MIT front https://files.pythonhosted.org/packages/8d/5a/c4cc09d4421de255ca0504485efceb3646a4e5381bfb665647e39bea5cb1/skyfield-1.55-py3-none-any.whl
+jplephem 2.24 2de15608a0f13010a71a0a8af8765646d5884402006dac0dd7639d7db13629ac MIT front https://files.pythonhosted.org/packages/9d/3f/b9d5739352badc11ca637c8f72525d519458622936bc3313ddefdc7dee96/jplephem-2.24-py3-none-any.whl
+sgp4 2.27 5f3f5716649988b638fbe7fcda592830e0956f548ca273b93cfa5f75917b9087 MIT front https://files.pythonhosted.org/packages/78/cd/06dc91b31f2b919e788396c2cb5ad313d5ce0754321165343fd585c4be53/sgp4-2.27-py3-none-any.whl
+certifi 2026.11.20 7422df25243767b9877031a2248cb14d09ddac9beee846f4cef3d5c9191d488f MPL-2.0 fallback https://files.pythonhosted.org/packages/6d/39/5eec3296860b94ac20bb8ed807725b88f6adfab3f343df592afd975f5f86/certifi-2026.11.20-py3-none-any.whl

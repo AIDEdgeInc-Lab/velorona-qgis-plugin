@@ -52,8 +52,8 @@ class HistoryUnavailable(HistoryError):
     """The shared ``aei-history-contract`` package is not installed, so history is switched off (analyses are not affected)."""
 
     def __init__(self):
-        super().__init__("Local history needs the Python package aei-history-contract. In QGIS: Plugins > Python Console, run:  from pip._internal.cli.main "
-                         "import main; main(['install', '-U', 'aei-history-contract>=0.2.0,<0.3'])  then restart QGIS. Your analyses are not affected.",
+        super().__init__("Local history needs the package aei-history-contract, which ships inside Velorona but could not be loaded. Reinstall "
+                         "Velorona from Plugins > Manage and Install Plugins, then restart QGIS. Your analyses are not affected.",
                          "unavailable")
 
 

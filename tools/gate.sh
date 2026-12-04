@@ -6,7 +6,7 @@
 #
 #   tools/gate.sh                 run the gate
 #   tools/gate.sh --install-hook  install a pre-push hook that runs it (shared by all worktrees of this clone)
-# Python: $GATE_PYTHON, else ~/.venvs/velorona-release/bin/python (the pinned libraries: aei-link-clearance 0.3.x, aei-history-contract 0.2.x, aei-microwave-link-exposure 0.2.x), else python3.
+# Python: $GATE_PYTHON, else ~/.venvs/velorona-release/bin/python, else python3. Since 2.0.0 the unit and QGIS lanes run against the bundled _vendor/ (built by the package step).
 set -u
 HERE="$(cd "$(dirname "$0")" && pwd)"
 ROOT="$(dirname "$HERE")"
@@ -45,7 +45,7 @@ step() {   # step <name> <command...>
 
 TMP="${TMPDIR:-/tmp}"
 VERSION="$(sed -n 's/^version=//p' metadata.txt | tr -d '[:space:]')"
-package_check() { ./tools/package.sh >/dev/null && "$PY" tools/verify_package.py "dist/velorona-$VERSION.zip" "$VERSION"; }
+package_check() { "$PY" tools/build_plugin.py; }   # vendor (sha256-verified) + package + binary scan + verify
 parity_check() {
     QGIS_REPO="$ROOT" OUT="$TMP/gate-parity" PATH="$(dirname "$PY"):$PATH" sh "$MAP_REPO/parity/run_all.sh" || return 1
     # Any DIVERGE fails the gate unless it is exactly one of the owner-decided entries of parity/KNOWN_DIVERGENCES.json (printed every time).
@@ -78,7 +78,7 @@ qgis_check() {
     RES="$QGIS_APP/Contents/Resources"; rc=0
     for t in qgis_ui_polish_e2e qgis_workflow_e2e qgis_batch_e2e qgis_usa_e2e qgis_selection_sync_e2e qgis_local_dem_e2e qgis_history_e2e qgis_link_weather_e2e; do
         QGIS_PREFIX_PATH="$QGIS_APP/Contents/MacOS" DYLD_FRAMEWORK_PATH="$QGIS_APP/Contents/Frameworks" PROJ_DATA="$RES/qgis/proj" PROJ_LIB="$RES/qgis/proj" \
-        QT_QPA_PLATFORM=offscreen PYTHONPATH="${GATE_LIBS:-$HOME/.venvs/velorona-release-libs}:$RES/python3.12:$RES/python3.12/lib-dynload:$RES/python3.12/site-packages" \
+        QT_QPA_PLATFORM=offscreen PYTHONPATH="${GATE_LIBS:-$ROOT/_vendor}:$RES/python3.12:$RES/python3.12/lib-dynload:$RES/python3.12/site-packages" \
         "$QGIS_APP/Contents/MacOS/python3.12" "$link/velorona/tests/$t.py" >"$TMP/gate-$t.log" 2>&1 && echo "   $t ok" || { echo "   $t FAILED (see $TMP/gate-$t.log)"; rc=1; }
     done
     return $rc
@@ -89,10 +89,10 @@ step skips "$PY" tools/check_skips.py "$TMP/gate-pytest.xml"
 step enums "$PY" tools/check_qt6_enums.py
 if "$PY" -m ruff --version >/dev/null 2>&1; then
     # Real-error classes only (syntax, undefined names, invalid comparisons); style cleanup of existing code is not a release gate.
-    step lint "$PY" -m ruff check --select E9,F63,F7,F82 --exclude dist,parity .
+    step lint "$PY" -m ruff check --select E9,F63,F7,F82 --exclude dist,parity,_vendor .
 else echo "-- lint: ruff not installed"; FAILED="$FAILED lint(ruff-missing)"; fi
 if "$PY" -m bandit --version >/dev/null 2>&1; then
-    step security "$PY" -m bandit -q -r . -ll --exclude ./tests,./tools,./parity,./dist,./.git
+    step security "$PY" -m bandit -q -r . -ll --exclude ./tests,./tools,./parity,./dist,./.git,./_vendor
 else echo "-- security: bandit not installed"; FAILED="$FAILED security(bandit-missing)"; fi
 step package package_check
 if [ -x "$QGIS_APP/Contents/MacOS/python3.12" ]; then step qgis-offline qgis_check; else echo "-- qgis-offline: SKIPPED (no QGIS at $QGIS_APP)"; SKIPPED="$SKIPPED qgis-offline"; fi

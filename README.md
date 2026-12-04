@@ -1,6 +1,6 @@
 # Velorona for QGIS
 
-**Velorona QGIS Plugin 1.1.11** — Telecom link evidence, inside QGIS.
+**Velorona QGIS Plugin 2.0.0** — Telecom link evidence, inside QGIS.
 
 Velorona puts public fixed-service telecom infrastructure (Canada and the United States) on your QGIS map, checks whether a radio link has line-of-sight clearance, estimates its rain exposure, and gives you the evidence behind every answer: what was observed, what was calculated, and what was assumed. It is for telecom and microwave-link engineers, spectrum and infrastructure analysts, and GIS users who need an answer and its justification, not just a number.
 
@@ -123,31 +123,18 @@ Terrain from a raster of your own credits neither. ECCC radar is used only insid
 
 ## Requirements
 
-QGIS 4.0–4.99 (validated against QGIS 4.2.2 / Qt 6.11.1 / Python 3.12), with
-`aei-microwave-link-exposure`, `aei-link-clearance`, `aei-geo-features` and
-`skyfield` installed into QGIS's own Python environment (not your system
-Python). On macOS that interpreter is:
+Install from Plugins → Manage and Install Plugins. No extra Python setup.
 
-```
-/Applications/QGIS-final-4_2_2.app/Contents/MacOS/python3.12 -m pip install \
-    skyfield 'aei-microwave-link-exposure>=0.2.0,<0.4' 'aei-link-clearance>=0.3.0,<0.5' aei-geo-features
-```
+QGIS 4.0–4.99 (validated against QGIS 4.2.2 / Qt 6.11.1 / Python 3.12). Since 2.0.0 everything Velorona needs ships inside the plugin, in its `_vendor/` folder:
+`aei-link-clearance` 0.4.0, `aei-microwave-link-exposure` 0.3.1, `aei-geo-features` 0.1.5, `aei-history-contract` 0.2.1 (local history), `skyfield` 1.55, `jplephem` 2.24,
+`sgp4` 2.27 (pure-Python build) and `certifi` (used only if QGIS's Python has none). Versions and SHA-256 hashes are pinned in [`tools/vendor.lock`](tools/vendor.lock); licences are
+listed in [`THIRD_PARTY_LICENSES`](THIRD_PARTY_LICENSES). The ZIP contains no compiled code.
 
-**Installing the packages from inside QGIS** (any platform where QGIS's Python ships pip; verified on macOS QGIS 4.2.2): Plugins → Python Console, then run
+numpy and pandas are not bundled (they are compiled); they come from QGIS's own Python, and the QGIS 4.2.2 installer for macOS includes both. If either is missing,
+Velorona says which one and how to add it.
 
-```
-from pip._internal.cli.main import main; main(['install', '-U', 'aei-link-clearance>=0.3.0,<0.5', 'aei-microwave-link-exposure>=0.2.0,<0.4', 'aei-geo-features', 'skyfield'])
-```
-
-and restart QGIS. **QGIS does not install Python packages for plugins** (the `plugin_dependencies` field in `metadata.txt` names other QGIS plugins only), so installing Velorona
-from the Plugin Manager or from the ZIP leaves these packages to you; if they are missing Velorona loads a stub that shows this instruction, and if `aei-link-clearance` is
-outside its supported range (`aei-link-clearance>=0.3.0,<0.5`, `aei-microwave-link-exposure>=0.2.0,<0.4`) it warns when QGIS starts and refuses the first terrain analysis with the same instruction.
-
-Local history (History window, "What changed") additionally needs `aei-history-contract>=0.2.0,<0.3`, the shared package that also defines the rules in Velorona Map. It is optional:
-without it history is switched off with this instruction and everything else, including the weather analysis, works.
-
-`aei-microwave-link-exposure` must be 0.2.0 or newer (0.2.x): 0.2.0 evaluates the ITU-R P.838-3 rain equations. `aei-link-clearance` must be 0.3.0 or newer (0.3.x): 0.2.0 corrected the earth-curvature sign, 0.3.0 adds the elevation cache, the 429 backoff and local-raster elevation, and the plugin
-refuses to run against an older release rather than show overstated clearance.
+The bundled copies are loaded first, so a different version installed in QGIS's Python (for example one you installed with pip for Velorona 1.x) is not used; you can leave
+it or remove it. The QGIS log (View → Panels → Log Messages, tab *Velorona*) lists each library, its version and whether the bundled copy is in use.
 
 The ISED Fixed Service and SatNOGS snapshots the Explore step needs are
 bundled in `data/` — no extra download or configuration. The USA data pack is
@@ -165,9 +152,21 @@ preference that affects every plugin and project.
 
 ## Install
 
-Velorona is published in the **QGIS Plugin Repository** ([plugins.qgis.org/plugins/velorona](https://plugins.qgis.org/plugins/velorona/)) and as a ZIP on [GitHub Releases](https://github.com/AIDEdgeInc-Lab/velorona-qgis-plugin/releases). In QGIS: **Plugins → Manage and Install Plugins**, search for *Velorona* and install; or download the ZIP from GitHub and use **Install from ZIP**. Then install the Python packages listed under Requirements (QGIS does not install them for you).
+Velorona is published in the **QGIS Plugin Repository** ([plugins.qgis.org/plugins/velorona](https://plugins.qgis.org/plugins/velorona/)) and as a ZIP on [GitHub Releases](https://github.com/AIDEdgeInc-Lab/velorona-qgis-plugin/releases). In QGIS: **Plugins → Manage and Install Plugins**, search for *Velorona* and install; or download the ZIP from GitHub and use **Install from ZIP**. That is all: no Python Console, no pip.
+
+**Upgrading from 1.x:** install 2.0.0 over it as usual, then restart QGIS once so the bundled libraries are used. Your local history and QGIS settings are kept.
+
+## Latest QGIS release
+
+**2.0.0** — [velorona-2.0.0.zip](https://github.com/AIDEdgeInc-Lab/velorona-qgis-plugin/releases/download/v2.0.0/velorona-2.0.0.zip) ([release notes](https://github.com/AIDEdgeInc-Lab/velorona-qgis-plugin/releases/tag/v2.0.0)). Install it with Plugins → Manage and Install Plugins → **Install from ZIP**, or search for *Velorona* in the Plugin Manager once the version is listed on plugins.qgis.org. All releases: [GitHub Releases](https://github.com/AIDEdgeInc-Lab/velorona-qgis-plugin/releases).
 
 ## Version history
+
+### What's new in 2.0
+
+**2.0.0** — **One-click install.** The AEI libraries, skyfield and their pure-Python dependencies now ship inside the plugin, so installing from the Plugin Manager is all it takes: no Python Console, no pip. Local history works out of the box. Messages no longer ask you to run pip, the QGIS log shows which library copies are in use, and plugin tags make Velorona easier to find. Analyses, thresholds, statuses, wording, exports and data are unchanged.
+
+**1.1.12** — Accepts the AEI libraries' 2026-11 security releases.
 
 **1.1.11** — Elevation from a raster of your own (or online); **local history** and "What changed"; analyses run in the background; guide links and shared message IDs; data credits (Open-Meteo, Copernicus DEM); menu **Get updates**; **ECCC radar only inside Canada** ("Not covered" elsewhere, never shown or stored); requires `aei-link-clearance` 0.3.x.
 
@@ -177,4 +176,4 @@ Earlier releases: 1.1.9 field readability and stated data status; 1.1.8 satellit
 
 ## Status
 
-Version 1.1.11. Packaged and clean-profile install tested for QGIS 4.x (validated on QGIS 4.2.2). Velorona is decision support for operational analysis, not a field measurement and not an outage prediction.
+Version 2.0.0. Packaged and clean-profile install tested for QGIS 4.x (validated on QGIS 4.2.2, with none of the libraries installed beforehand). Velorona is decision support for operational analysis, not a field measurement and not an outage prediction.
