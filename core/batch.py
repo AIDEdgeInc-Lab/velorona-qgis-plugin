@@ -119,8 +119,15 @@ class BatchResult:
         return out
 
 
+def _attribute_frequency_ghz(attrs: dict) -> Optional[float]:
+    from .engines.terrestrial import attribute_frequency_ghz
+    return attribute_frequency_ghz(attrs)
+
+
 def _id_of(attrs: dict, index: int) -> Tuple[str, str]:
     link_id = attrs.get("id")
+    if link_id in (None, ""):
+        link_id = attrs.get("link_id")          # Velorona Map's link_template.csv names the identifier link_id
     auth = attrs.get("authorization_number") or link_id
     return (str(link_id) if link_id not in (None, "") else f"row-{index}"), (str(auth) if auth not in (None, "") else f"row-{index}")
 
@@ -167,7 +174,9 @@ def analyze_one(index: int, link: BatchLink, *, fallback_frequency_ghz: Optional
         return _base_row(index, link, NO_DATA, "The link record has no usable endpoint geometry.")
     try:
         params, record_ghz, note = build_params(link.attrs)
-        if record_ghz is None:
+        if record_ghz is None and _attribute_frequency_ghz(link.attrs) is not None:
+            pass                     # the user's own layer carries a per-link frequency_ghz (Map link_template.csv column): used, typed Assumed
+        elif record_ghz is None:
             if fallback_frequency_ghz is None:
                 return _base_row(index, link, NO_DATA, f"The record publishes no usable frequency ({note}) and no fallback frequency was given; none is assumed in a batch.")
             params = {**params, "frequency_ghz": float(fallback_frequency_ghz)}

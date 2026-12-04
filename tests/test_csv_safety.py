@@ -114,7 +114,9 @@ def test_batch_csv_neutralises_text_fields_and_leaves_numbers_alone():
     benign = [T.to_link(f) for f in fixtures]
     bad = []
     for link, text in zip(benign, ["=1+1", "+SUM(A1:A2)", "@SUM(1)"]):
-        attrs = dict(link.attrs, authorization_number=text, source="-1+2")      # `id` stays: the offline elevation double is keyed by it
+        # `id` stays: the offline elevation double is keyed by it. The source still names the register (formula-leading), so the record stays a licence
+        # record and its provenance (Observed heights) must not change either.
+        attrs = dict(link.attrs, authorization_number=text, source="-ISED Fixed Service record")
         bad.append(B.BatchLink(attrs=attrs, site_a=link.site_a, site_b=link.site_b, fid=link.fid))
 
     def run_csv(links):
@@ -126,7 +128,7 @@ def test_batch_csv_neutralises_text_fields_and_leaves_numbers_alone():
     assert header == B.COLUMNS and len(rows) == 3 and all(len(r) == len(B.COLUMNS) for r in rows)
     for row, text in zip(rows, ["=1+1", "+SUM(A1:A2)", "@SUM(1)"]):
         assert row[B.COLUMNS.index("authorization_number")] == "'" + text
-        assert row[B.COLUMNS.index("source")] == "'-1+2"
+        assert row[B.COLUMNS.index("source")] == "'-ISED Fixed Service record"
     numeric = [c for c in B.COLUMNS if c not in ("link_id", "authorization_number", "source")]
     ok_rows = list(csv.reader(io.StringIO("\n".join(ln for ln in ok_text.splitlines() if not ln.startswith("#")))))[1:]
     for r_bad, r_ok in zip(rows, ok_rows):

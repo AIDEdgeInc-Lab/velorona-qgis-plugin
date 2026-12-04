@@ -13,7 +13,7 @@ from aei_link_clearance import terrain as _library_terrain
 
 from .. import elevation_source
 from ..provider_retry import classify
-from ..record_source import (frequency_ghz_from_record, frequency_origin, height_origin, record_labels)
+from ..record_source import (frequency_ghz_from_record, frequency_origin, height_origin, is_licence_record, record_labels)
 from ..validation import NoDataError, require_corrected_clearance, require_elevation_seam, terrain_input_reasons
 
 from ..features import feature_attr, feature_id_name, feature_to_latlon
@@ -143,17 +143,35 @@ def analyze(entries, params: dict, elevation_provider=None) -> TerrestrialAnalys
     return analyze_prepared(prepare(entries), params, elevation_provider)
 
 
-def record_heights(link_attrs: dict) -> Tuple[Optional[float], Optional[float], str]:
-    """(height_a_m, height_b_m, source text) a link record itself carries, or None for a height it does not carry.
+def _finite(v) -> Optional[float]:
+    return float(v) if isinstance(v, (int, float)) and not isinstance(v, bool) and v == v and abs(v) != float("inf") else None
 
-    Only the Canadian snapshot (schema /1.1, ISED column 29) carries verified record heights; the USA pack and extract do not (FCC unit/reference unverified). A value that
-    is not a finite number is treated as absent here -- explicit range validation (0.1-1000 m, NO DATA outside) happens at the analysis boundary."""
-    def one(key):
-        v = link_attrs.get(key)
-        return float(v) if isinstance(v, (int, float)) and not isinstance(v, bool) and v == v and abs(v) != float("inf") else None
-    a, b = one("site_a_height_m"), one("site_b_height_m")
-    source = str(link_attrs.get("height_source") or "Record")
+
+def attribute_heights(link_attrs: dict) -> Tuple[Optional[float], Optional[float]]:
+    """The antenna heights the attributes carry (site_a_height_m / site_b_height_m), whatever the layer: used as the values to analyse. Whether
+    they are a record's own (Observed) or the user's data (Assumed) is record_heights' question. A value that is not a finite number is absent."""
+    return _finite(link_attrs.get("site_a_height_m")), _finite(link_attrs.get("site_b_height_m"))
+
+
+def record_heights(link_attrs: dict) -> Tuple[Optional[float], Optional[float], str]:
+    """(height_a_m, height_b_m, source text) a LICENCE record itself carries, or None for a height it does not carry.
+
+    Only a licence record (record_source.is_licence_record: ISED Fixed Service or FCC ULS) that states where its heights came from
+    (``height_source``, written by Velorona's own loaders) has record heights; the Canadian snapshot (schema /1.1, ISED column 29) does. The same
+    columns on a layer of the user's own are user-supplied (attribute_heights, typed Assumed) -- 2.0.1 fix: they used to be typed Observed.
+    A value that is not a finite number is treated as absent here -- explicit range validation (0.1-1000 m, NO DATA outside) happens at the analysis boundary."""
+    source = str(link_attrs.get("height_source") or "").strip()
+    if not (is_licence_record(link_attrs) and source):
+        return None, None, ""
+    a, b = attribute_heights(link_attrs)
     return a, b, source
+
+
+def attribute_frequency_ghz(link_attrs: dict) -> Optional[float]:
+    """A per-link frequency the user's own layer carries in a ``frequency_ghz`` column (Velorona Map's link_template.csv column), used when the
+    link is not a licence record publishing frequencies. Typed Assumed (user-provided)."""
+    v = _finite(link_attrs.get("frequency_ghz"))
+    return v if v is not None and not is_licence_record(link_attrs) else None
 
 
 def build_link_params(link_attrs: dict) -> Tuple[dict, Optional[float], str]:
@@ -165,7 +183,9 @@ def build_link_params(link_attrs: dict) -> Tuple[dict, Optional[float], str]:
     record_ghz, note = frequency_ghz_from_record(link_attrs.get("frequencies_mhz"))
     if record_ghz is not None:
         defaults["frequency_ghz"] = record_ghz
-    height_a, height_b, _ = record_heights(link_attrs)
+    elif attribute_frequency_ghz(link_attrs) is not None:
+        defaults["frequency_ghz"] = attribute_frequency_ghz(link_attrs)
+    height_a, height_b = attribute_heights(link_attrs)
     if height_a is not None:
         defaults["site_a_height_m"] = height_a
     if height_b is not None:
@@ -182,10 +202,12 @@ def analyze_link_record(link_attrs: dict, site_a_point, site_b_point, params: di
     authorization = str(link_attrs.get("authorization_number") or link_attrs.get("id") or "link")
     source = str(link_attrs.get("source") or labels.extract)
     record_ghz, note = frequency_ghz_from_record(link_attrs.get("frequencies_mhz"))
-    origin = frequency_origin(record_ghz, note, params["frequency_ghz"], labels)
+    origin = frequency_origin(record_ghz, note, params["frequency_ghz"], labels,
+                              user_ghz=attribute_frequency_ghz(link_attrs), user_where="layer attribute 'frequency_ghz'")
     height_a, height_b, height_source = record_heights(link_attrs)
-    height_origins = {"a": height_origin(height_a, params["site_a_height_m"], height_source),
-                      "b": height_origin(height_b, params["site_b_height_m"], height_source)}
+    user_a, user_b = attribute_heights(link_attrs)
+    height_origins = {"a": height_origin(height_a, params["site_a_height_m"], height_source, user_m=user_a, user_where="layer attribute 'site_a_height_m'"),
+                      "b": height_origin(height_b, params["site_b_height_m"], height_source, user_m=user_b, user_where="layer attribute 'site_b_height_m'")}
 
     result = analyze_endpoints(site_a_point[0], site_a_point[1], site_b_point[0], site_b_point[1], params, authorization, elevation_provider)
     return TerrestrialAnalysisResult(
