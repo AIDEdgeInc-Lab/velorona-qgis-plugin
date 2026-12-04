@@ -193,7 +193,8 @@ def build_link_params(link_attrs: dict) -> Tuple[dict, Optional[float], str]:
     return defaults, record_ghz, note
 
 
-def analyze_link_record(link_attrs: dict, site_a_point, site_b_point, params: dict, elevation_provider=None) -> TerrestrialAnalysisResult:
+def analyze_link_record(link_attrs: dict, site_a_point, site_b_point, params: dict, elevation_provider=None,
+                        user_where: Optional[str] = None) -> TerrestrialAnalysisResult:
     """Terrain clearance for a Fixed Service link record, using the endpoints and the frequency the record carries.
 
     ``params`` are the values the user confirmed in the dialog. The frequency is typed Observed only if it still equals the record's own
@@ -203,11 +204,13 @@ def analyze_link_record(link_attrs: dict, site_a_point, site_b_point, params: di
     source = str(link_attrs.get("source") or labels.extract)
     record_ghz, note = frequency_ghz_from_record(link_attrs.get("frequencies_mhz"))
     origin = frequency_origin(record_ghz, note, params["frequency_ghz"], labels,
-                              user_ghz=attribute_frequency_ghz(link_attrs), user_where="layer attribute 'frequency_ghz'")
+                              user_ghz=attribute_frequency_ghz(link_attrs), user_where=user_where or "layer attribute 'frequency_ghz'")
     height_a, height_b, height_source = record_heights(link_attrs)
     user_a, user_b = attribute_heights(link_attrs)
-    height_origins = {"a": height_origin(height_a, params["site_a_height_m"], height_source, user_m=user_a, user_where="layer attribute 'site_a_height_m'"),
-                      "b": height_origin(height_b, params["site_b_height_m"], height_source, user_m=user_b, user_where="layer attribute 'site_b_height_m'")}
+    height_origins = {"a": height_origin(height_a, params["site_a_height_m"], height_source, user_m=user_a,
+                                         user_where=user_where or "layer attribute 'site_a_height_m'"),
+                      "b": height_origin(height_b, params["site_b_height_m"], height_source, user_m=user_b,
+                                         user_where=user_where or "layer attribute 'site_b_height_m'")}
 
     result = analyze_endpoints(site_a_point[0], site_a_point[1], site_b_point[0], site_b_point[1], params, authorization, elevation_provider)
     return TerrestrialAnalysisResult(

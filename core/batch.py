@@ -62,6 +62,7 @@ COLUMNS = [
     "first_fresnel_radius_m", "required_clearance_m", "available_clearance_m", "margin_m", "clearance_ratio", "percent_fresnel_clear",
     "critical_distance_from_a_km", "elevation_samples", "elevation_source",
     "error_type",
+    "source_row",      # 2.0.1: the input CSV's row number (header = row 1) when the batch reads Velorona Map's link_template.csv; empty for a layer
 ]
 
 
@@ -97,6 +98,7 @@ class BatchRow:
     elevation_samples: Optional[int] = None
     elevation_source: Optional[str] = None
     error_type: Optional[str] = None
+    source_row: Optional[int] = None
 
     def as_dict(self) -> dict:
         return {c: getattr(self, c) for c in COLUMNS}
@@ -111,6 +113,7 @@ class BatchResult:
     fallback_frequency_ghz: Optional[float]
     canceled: bool = False
     notes: List[str] = field(default_factory=list)
+    input_kind: str = "layer"          # "layer" (Fixed Service records or a line layer) | "csv" (Velorona Map's link_template.csv)
 
     def counts(self) -> dict:
         out = {s: 0 for s in ALL_STATUSES}
@@ -135,7 +138,7 @@ def _id_of(attrs: dict, index: int) -> Tuple[str, str]:
 def _base_row(index: int, link: BatchLink, status: str, reason: str = "", **extra) -> BatchRow:
     link_id, auth = _id_of(link.attrs, index)
     return BatchRow(batch_index=index, source_fid=link.fid, link_id=link_id, authorization_number=auth, country=link.attrs.get("country") or None,
-                    source=str(link.attrs.get("source") or ""), status=status, reason=reason, **extra)
+                    source=str(link.attrs.get("source") or ""), status=status, reason=reason, source_row=link.attrs.get("source_row"), **extra)
 
 
 def _row_from_result(index: int, link: BatchLink, res) -> BatchRow:
@@ -222,6 +225,99 @@ def run_batch(links: Iterable[BatchLink], *, fallback_frequency_ghz: Optional[fl
                        fallback_frequency_ghz=fallback_frequency_ghz, canceled=canceled)
 
 
+# ---------------------------------------------------------------------------------------------------------------------------------
+# 2.0.1: Velorona Map's link_template.csv as batch input (same file, same columns and units, same per-row rules as the Map's batch).
+# ---------------------------------------------------------------------------------------------------------------------------------
+CSV_SOURCE = "User-provided (batch input file)"
+CSV_USER_WHERE = "batch input file"            # -> "User-provided (batch input file) -- not a sourced observation", Velorona Map's wording
+_CSV_INPUT_KEYS = ("site_a_lat", "site_a_lon", "site_a_height_m", "site_b_lat", "site_b_lon", "site_b_height_m", "frequency_ghz")
+
+
+class CsvInputError(ValueError):
+    """A whole-file problem (empty file, no header, a required column missing): nothing is run."""
+
+
+def links_from_csv(text: str) -> Tuple[List[BatchLink], List[BatchRow]]:
+    """(links to analyse, rejected rows) from a link_template.csv text. The columns are the CSV spec of Velorona Map (``link_id, site_a_lat,
+    site_a_lon, site_a_height_m, site_b_lat, site_b_lon, site_b_height_m, frequency_ghz``; degrees WGS84, metres above ground, GHz), parsed by the
+    shared library's own parser (aei_link_clearance.batch.parse_links_csv, as in the Map). On top of it, the same row checks as the Map's batch
+    (web/automation_core.js extraProblems / validateLinks): finite numbers, coordinate range, Site A != Site B, unique link_id. A rejected row is
+    reported (NO DATA, with the Map's reason text and its source row), never silently dropped; range checks of heights and frequency happen at the
+    analysis boundary, as for every other input (NO DATA with the reason)."""
+    from aei_link_clearance.batch import parse_links_csv
+    try:
+        rows, errors = parse_links_csv(str(text).lstrip("\ufeff"))
+    except ValueError as exc:
+        raise CsvInputError(str(exc)) from exc
+    skipped = {}
+    for msg in errors:
+        head = msg.split(" ", 2)
+        if len(head) > 1 and head[0] == "Row" and head[1].rstrip(":").isdigit():
+            skipped[int(head[1].rstrip(":"))] = msg
+    numbered = len(skipped) == len(errors)
+    kept_numbers, n = [], 2
+    while len(kept_numbers) < len(rows):
+        if n not in skipped:
+            kept_numbers.append(n)
+        n += 1
+    rejected: List[Tuple[Optional[int], str, str]] = [(num, "", msg) for num, msg in skipped.items()]
+    rejected += [(None, "", msg) for msg in errors if not msg.startswith("Row ")]
+    links: List[BatchLink] = []
+    seen = {}
+    for i, row in enumerate(rows):
+        source_row = kept_numbers[i] if numbered else None
+        problems = []
+        bad = [k for k in _CSV_INPUT_KEYS if not isinstance(row.get(k), (int, float)) or row[k] != row[k] or abs(row[k]) == float("inf")]
+        if bad:
+            problems.append(f"not a finite number: {', '.join(bad)}")
+        else:
+            if row["site_a_lat"] == row["site_b_lat"] and row["site_a_lon"] == row["site_b_lon"]:
+                problems.append("Site A and Site B are the same point")
+            for s in ("a", "b"):
+                lat, lon = row[f"site_{s}_lat"], row[f"site_{s}_lon"]
+                if lat < -90 or lat > 90 or lon < -180 or lon > 180:
+                    problems.append(f"coordinate out of range (site {s.upper()}: {lat:g}, {lon:g}); latitude comes before longitude")
+        if row["link_id"] in seen:
+            problems.append(f"link_id '{row['link_id']}' already used on row {seen[row['link_id']]}; link_ids must be unique so runs can be compared")
+        if problems:
+            rejected.append((source_row, row["link_id"], f"Row {source_row} ({row['link_id']}): {'; '.join(problems)}. Skipped."))
+            continue
+        seen[row["link_id"]] = source_row
+        attrs = {"link_id": row["link_id"], "source": CSV_SOURCE, "source_row": source_row, **{k: row[k] for k in _CSV_INPUT_KEYS}}
+        links.append(BatchLink(attrs=attrs, site_a=(row["site_a_lat"], row["site_a_lon"]), site_b=(row["site_b_lat"], row["site_b_lon"])))
+    rejected.sort(key=lambda r: (r[0] is None, r[0] or 0))
+    rejected_rows = [BatchRow(batch_index=-1, source_fid=None, link_id=link_id or (f"row-{num}" if num else "file"), authorization_number=link_id or "",
+                              country=None, source=CSV_SOURCE, status=NO_DATA, reason=reason, source_row=num)
+                     for num, link_id, reason in rejected]
+    return links, rejected_rows
+
+
+def _csv_params(attrs: dict):
+    params = {"site_a_height_m": float(attrs["site_a_height_m"]), "site_b_height_m": float(attrs["site_b_height_m"]),
+              "frequency_ghz": float(attrs["frequency_ghz"])}
+    return params, None, "the frequency is the batch input file's value"
+
+
+def run_csv_batch(text: str, *, max_links: int = DEFAULT_MAX_LINKS, elevation_provider=None, progress=None, is_canceled=None, pause_s: float = 0.0,
+                  sleep: Callable[[float], None] = time.sleep) -> BatchResult:
+    """Terrain clearance for every row of a link_template.csv: each row's own coordinates, heights and frequency, all typed Assumed
+    (user-provided), its link_id kept. Rows that fail the checks come last, as NO DATA with the reason (as the Map lists rejected rows)."""
+    from .engines import terrestrial
+
+    links, rejected = links_from_csv(text)
+
+    def analyze(attrs, a, b, params):
+        return terrestrial.analyze_link_record(attrs, a, b, params, elevation_provider=elevation_provider, user_where=CSV_USER_WHERE)
+
+    result = run_batch(links, max_links=max_links, build_params=_csv_params, analyze=analyze, progress=progress, is_canceled=is_canceled,
+                       pause_s=pause_s, sleep=sleep)
+    for i, row in enumerate(rejected, start=len(result.rows)):
+        row.batch_index = i
+    result.rows.extend(rejected)
+    result.input_kind = "csv"
+    return result
+
+
 def _cell(value):
     if value is None:
         return ""
@@ -235,12 +331,24 @@ def _cell(value):
 def batch_to_csv(batch: BatchResult) -> str:
     """The batch as a CSV: a '# ' preamble (product, libraries, convention, what a row means, counts), then one row per link with the columns above."""
     counts = batch.counts()
+    if batch.input_kind == "csv":
+        inputs = [
+            "Input: a link_template.csv file (Velorona Map's batch columns: link_id, site_a_lat, site_a_lon, site_a_height_m, site_b_lat, site_b_lon, site_b_height_m, "
+            "frequency_ghz; degrees WGS84, metres above ground, GHz). Heights and frequency are your file's values (Assumed / user-provided), never Observed.",
+            "A row that fails the input checks (not a number, coordinate out of range, Site A = Site B, repeated link_id) is NO DATA with its source_row and reason.",
+        ]
+    else:
+        inputs = [
+            "Each row is the same calculation as selecting that link and running Terrestrial Path Clearance with the dialog's pre-filled values: the record's own highest published "
+            "frequency (Observed) and the record's own antenna heights where it carries them (Observed), otherwise 30 m (Assumed). Heights and a frequency_ghz column on a layer "
+            "that is not an ISED or FCC licence record are your data: used, and typed Assumed.",
+            ("A link without a published or per-link frequency is NO DATA in a batch" + (f", unless the fallback frequency {batch.fallback_frequency_ghz:g} GHz (Assumed) was given."
+                                                                                          if batch.fallback_frequency_ghz is not None else
+                                                                                          " (no fallback frequency was given; none is assumed).")),
+        ]
     lines = [
         "Velorona QGIS -- Terrain clearance, batch export (one row per link)",
-        "Each row is the same calculation as selecting that link and running Terrestrial Path Clearance with the dialog's pre-filled values: the record's own highest published "
-        "frequency (Observed) and the record's own antenna heights where it carries them (Observed), otherwise 30 m (Assumed).",
-        ("A record that publishes no usable frequency is NO DATA in a batch" + (f", unless the fallback frequency {batch.fallback_frequency_ghz:g} GHz (Assumed) was given." if batch.fallback_frequency_ghz is not None else
-                                                                               " (no fallback frequency was given; none is assumed).")),
+        *inputs,
         "Status: CLEAR/WATCH/AT RISK/CRITICAL = terrain result (WATCH = clearance ratio below a provisional 1.3, not validated); NO DATA = a required input is missing or invalid, "
         "or elevation data was unavailable (reason given; nothing guessed); ERROR = unexpected failure for that link (type and message given); NOT RUN = not attempted (limit or cancel).",
         "Geometry and DEM only: a 90 m surface model that may include canopy and rooftops. Not an outage prediction and not a field measurement.",
