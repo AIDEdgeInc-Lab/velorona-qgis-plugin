@@ -1,9 +1,9 @@
 #!/bin/sh
 # Runs tests/qgis_app_acceptance.py inside the REAL QGIS application (offscreen), in a profile under PROFILES (never your own profile).
 #   tools/acceptance_qgis.sh <mode> <profiles-dir> <out-dir> [zip]
-#     mode: install | seed112 | upgrade | restart      (see tests/qgis_app_acceptance.py)
+#     mode: install | seed | upgrade | restart          (see tests/qgis_app_acceptance.py; VELORONA_ACCEPT_EXPECT for restart)
 # QGIS's Python user site is hidden (PYTHONNOUSERSITE=1), so libraries pip-installed into ~/.local are invisible: a clean install means clean.
-# EXTRA_PYTHONPATH (optional) is put on QGIS's Python path, e.g. the 1.x-era libraries a 1.1.12 user had installed (seed112/upgrade).
+# EXTRA_PYTHONPATH (optional) is put on QGIS's Python path, e.g. the 1.x-era libraries a 1.1.12 user had installed (seed/upgrade).
 # QGIS_APP defaults to /Applications/QGIS-final-4_2_2.app. Exit 0 when every check in report-<mode>.json passed.
 set -u
 MODE="$1"; PROFILES="$2"; OUT="$3"; ZIP="${4:-}"
