@@ -136,8 +136,9 @@ def licenses_text(entries: list[dict]) -> str:
     return f"""Third-party software bundled with Velorona for QGIS
 =====================================================
 
-Velorona for QGIS is licensed GPL-2.0-or-later (see LICENSE). Since 2.0.0 the plugin ZIP bundles the pure-Python packages below in
-_vendor/, so no separate Python installation is needed. Each package keeps its own licence; the full texts are in
+Velorona for QGIS's own code is licensed GPL-2.0-or-later (see LICENSE). Since 2.0.0 the plugin ZIP bundles the pure-Python packages below
+in _vendor/, so no separate Python installation is needed. The plugin ZIP as a whole is distributed under GPL-3.0-or-later
+(LICENSE-GPL-3.0.txt; metadata.txt license=GPL-3.0-or-later), for the reason given at the end of this file. Each package keeps its own licence; the full texts are in
 _vendor/LICENSES/<package>-<version>/ and in each package's .dist-info folder. Generated from tools/vendor.lock by tools/vendor_deps.py
 (sha256 of every wheel is pinned there).
 
@@ -151,7 +152,8 @@ Licence compatibility with GPL-2.0-or-later:
   - MPL-2.0 (certifi): compatible with the GNU GPL through MPL-2.0 section 3.3 (the file carries no "Incompatible With Secondary
     Licenses" notice). certifi's files are bundled unmodified.
   - Apache-2.0 (aei-link-clearance, aei-microwave-link-exposure, aei-geo-features, aei-history-contract): compatible with GPL-3.0, not
-    with GPL-2.0-only. Because Velorona is GPL-2.0-OR-LATER, the combined ZIP is distributed under the terms of GPL-3.0 (or later).
+    with GPL-2.0-only. Because Velorona is GPL-2.0-OR-LATER, the combined ZIP is distributed under the terms of GPL-3.0-or-later
+    (full text: LICENSE-GPL-3.0.txt). The four libraries themselves stay Apache-2.0.
     These four packages are published by AID Edge Inc., the author of this plugin.
 """
 

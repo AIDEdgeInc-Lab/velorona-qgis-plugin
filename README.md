@@ -123,12 +123,15 @@ Terrain from a raster of your own credits neither. ECCC radar is used only insid
 
 ## Requirements
 
-Install from Plugins → Manage and Install Plugins. No extra Python setup.
+Install from Plugins → Manage and Install Plugins. No extra Python setup on Windows and macOS installers.
+On Linux (and with an OSGeo4W network install of the `qgis` package), install pandas first: your distribution's `python3-pandas`, or the OSGeo4W package `python3-pandas`.
 
 QGIS 4.0–4.99 (validated against QGIS 4.2.2 / Qt 6.11.1 / Python 3.12). Since 2.0.0 everything Velorona needs ships inside the plugin, in its `_vendor/` folder:
 `aei-link-clearance` 0.4.0, `aei-microwave-link-exposure` 0.3.1, `aei-geo-features` 0.1.5, `aei-history-contract` 0.2.1 (local history), `skyfield` 1.55, `jplephem` 2.24,
 `sgp4` 2.27 (pure-Python build) and `certifi` (used only if QGIS's Python has none). Versions and SHA-256 hashes are pinned in [`tools/vendor.lock`](tools/vendor.lock); licences are
 listed in [`THIRD_PARTY_LICENSES`](THIRD_PARTY_LICENSES). The ZIP contains no compiled code.
+
+Licence: Velorona's own code is GPL-2.0-or-later ([`LICENSE`](LICENSE)). Because the ZIP bundles Apache-2.0 libraries, which are compatible with GPL-3.0 but not GPL-2.0, the plugin ZIP as a whole is distributed under GPL-3.0-or-later ([`LICENSE-GPL-3.0.txt`](LICENSE-GPL-3.0.txt)).
 
 numpy and pandas are not bundled (they are compiled); they come from QGIS's own Python, and the QGIS 4.2.2 installer for macOS includes both. If either is missing,
 Velorona says which one and how to add it.
