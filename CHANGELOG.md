@@ -1,7 +1,37 @@
 # Changelog — Velorona for QGIS
 
 Canonical human-readable version history. (The plugin manager shows the shorter `changelog=` text in `metadata.txt`; this file is the detailed record.)
-Compare any two releases: https://github.com/AIDEdgeInc-Lab/velorona-qgis-plugin/compare/v1.1.4...v1.1.5
+Compare any two releases: https://github.com/AIDEdgeInc-Lab/velorona-qgis-plugin/compare/v1.1.12...v2.0.0
+
+## 2.0.0 — 2026-12-04 (compared with 1.1.12)
+
+### What's new in 2.0
+
+Why it matters: until 1.1.12 you had to open the QGIS Python Console and pip-install four libraries after installing the plugin, and most people stopped there. 2.0.0 installs in one click from the Plugin Manager and works straight away. Analyses, thresholds, statuses, evidence wording, exports and data are unchanged.
+
+### Added
+- **Bundled dependencies.** The ZIP carries `aei-link-clearance` 0.4.0, `aei-microwave-link-exposure` 0.3.1, `aei-geo-features` 0.1.5, `aei-history-contract` 0.2.1, `skyfield` 1.55, `jplephem` 2.24, `sgp4` 2.27 and `certifi` 2026.11.20 in `_vendor/`. They are all pure Python (`py3-none-any` wheels; `sgp4` runs its pure-Python implementation) and their versions and SHA-256 hashes are pinned in `tools/vendor.lock`. numpy and pandas still come from QGIS. Licences: `THIRD_PARTY_LICENSES` and `_vendor/LICENSES/`.
+- At start-up `_vendor/` is put first on `sys.path`, once, so these exact versions are used even if another version is installed in QGIS's Python. `certifi` is added last, so QGIS's own CA bundle stays in use when QGIS has one (`vendor_bootstrap.py`).
+- The QGIS log (tab *Velorona*) records each library's source (bundled, QGIS, or another installed copy), version and path, and whether sgp4 runs as pure Python.
+- Local history and "What changed" now work without any extra install.
+- `metadata.txt` tags (microwave, telecom, RF, radio link, Fresnel, path profile, line of sight, terrain clearance, rain fade, ITU-R, FCC, ISED, satellite, link budget, wireless, network planning).
+
+### Changed
+- No message tells the user to pip-install anything. The missing-package stub, the start-up range warning, the old-library refusals and the history message now say to restart QGIS or reinstall Velorona from the Plugin Manager. A missing numpy or pandas is named separately with how to add it.
+- `about` in `metadata.txt` no longer has the install-the-packages sentence; README Requirements now reads "Install from Plugins → Manage and Install Plugins. No extra Python setup." The README also gains a "Latest QGIS release" section.
+
+### Upgrading from 1.x
+- Install 2.0.0 over 1.x as usual. Your local history (`<profile>/velorona/history.sqlite`) and the plugin's enabled state are kept. Restart QGIS once: libraries that 1.x had already loaded in the running session stay in use until then, and the log says so.
+- Libraries you pip-installed for 1.x can stay. Velorona no longer uses them.
+
+### Build and release (development)
+- `tools/vendor_deps.py` downloads the locked wheels, verifies each SHA-256 (failing on any mismatch), rejects binaries and paths that escape `_vendor/`, and extracts into `_vendor/`, which is gitignored build output.
+- `tools/build_plugin.py` runs vendoring, then `package.sh`, then a binary scan of the ZIP (by suffix and by ELF/Mach-O/PE header; any binary fails the build), then `verify_package.py`, then reports the size. `verify_package.py` also requires the bundled packages and their licences and rejects tokens, private keys, local home paths and preview URLs. `tools/gate.sh` uses `build_plugin.py`.
+- Unit tests and the Map parity runner use the bundled copies by default (`VELORONA_TEST_SYSTEM_LIBS=1` uses the installed ones). New: `tests/test_vendor.py`, `parity/sgp4_pure_vs_compiled.py`, `tests/qgis_app_acceptance.py` with `tools/acceptance_qgis.sh` (real QGIS app, fresh profile, Install from ZIP, upgrade from 1.1.12).
+- `parity/QGIS3_FEASIBILITY.md`: investigation only. `qgisMinimumVersion` stays 4.0.
+
+### Not changed
+- Analyses, thresholds, statuses, evidence wording (Observed / Calculated / Inferred), exports, the Canada and USA data, and the satellite engine. The same library versions give the same results as 1.1.12.
 
 ## 1.1.12 — 2026-11-11 (compared with 1.1.11)
 
