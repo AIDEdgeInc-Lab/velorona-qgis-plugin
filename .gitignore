@@ -15,3 +15,6 @@ build/
 
 # Benchmark output
 tests/bench_*.json
+
+# Vendored dependencies: build output of tools/vendor_deps.py (tools/vendor.lock is the source of truth)
+_vendor/
