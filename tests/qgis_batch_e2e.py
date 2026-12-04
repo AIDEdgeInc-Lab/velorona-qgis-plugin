@@ -47,7 +47,7 @@ from velorona.core.engines import terrestrial  # noqa: E402
 from velorona.core.inspector import feature_to_entry  # noqa: E402
 from velorona.core.processing.provider import VeloronaProcessingProvider  # noqa: E402
 from velorona.core.processing.terrain_batch import (  # noqa: E402
-    CSV, FALLBACK_FREQUENCY, INPUT, MAX_LINKS, OUTPUT, PAUSE, TerrainClearanceBatch)
+    CSV, FALLBACK_FREQUENCY, INPUT, MAX_LINKS, OUTPUT, PAUSE, TerrainClearanceBatch, INPUT_CSV)
 
 # ---- a synthetic elevation service: flat 100 m with a hump, 50 samples, so no network and a known obstruction --------------
 HUMP = 60.0
@@ -183,5 +183,40 @@ ok, results, out_e, _ = run({INPUT: empty.id(), MAX_LINKS: 100, PAUSE: 0, OUTPUT
 check("an empty layer gives an empty result, not a failure", ok and out_e is not None and out_e.featureCount() == 0)
 
 qgs.exitQgis()
+print("\n== 2.0.1: Velorona Map's link_template.csv as input (no line layer) ==")
+csv_dir = os.path.join(PLUGIN_DIR, "tests", "fixtures", "csv_batch")
+alg3 = TerrainClearanceBatch()
+alg3.initAlgorithm()
+ctx3 = QgsProcessingContext()
+ctx3.setProject(QgsProject.instance())
+layer_c = make_layer(name="links-csv-check")
+ok, msg = alg3.checkParameterValues({INPUT: layer_c.id(), INPUT_CSV: os.path.join(csv_dir, "sample_links.csv"), MAX_LINKS: 100}, ctx3)
+check("a layer AND a CSV file together are refused with a reason", (not ok) and "not both" in msg, msg)
+ok, msg = alg3.checkParameterValues({MAX_LINKS: 100}, ctx3)
+check("neither a layer nor a CSV file is refused with a reason", (not ok) and "link_template.csv" in msg, msg)
+with tempfile.TemporaryDirectory() as tmp:
+    out_csv = os.path.join(tmp, "csv_batch.csv")
+    ok, results, out_t, _ = run({INPUT_CSV: os.path.join(csv_dir, "sample_links.csv"), MAX_LINKS: 100, PAUSE: 0, OUTPUT: "memory:", CSV: out_csv})
+    rows_t = rows_of(out_t) if out_t is not None else {}
+    check("the Map's sample_links.csv runs directly: one line feature per row, EPSG:4326, link_id kept",
+          ok and out_t.featureCount() == 4 and sorted(rows_t) == sorted(["LAKE-CLEAR", "CN-TOWER-SHORT", "ESCARPMENT-MED", "ESCARPMENT-LOW"])
+          and out_t.crs().authid() == "EPSG:4326" and all(not f.geometry().isEmpty() for f in out_t.getFeatures()), sorted(rows_t))
+    check("each row uses its own frequency_ghz (not one fallback for the run)",
+          ok and [rows_t[k]["frequency_ghz"] for k in ("LAKE-CLEAR", "CN-TOWER-SHORT")] == [2.0, 5.8], {k: v["frequency_ghz"] for k, v in rows_t.items()})
+    check("every CSV value is typed Assumed (heights and frequency), never Observed",
+          ok and all((v["site_a_height_origin"], v["site_b_height_origin"], v["frequency_origin"]) == ("Assumed", "Assumed", "Assumed") for v in rows_t.values()))
+    check("no row is NO DATA for want of a frequency", ok and all(v["status"] != "NO DATA" for v in rows_t.values()), {k: v["status"] for k, v in rows_t.items()})
+    text = open(out_csv, encoding="utf-8").read() if os.path.exists(out_csv) else ""
+    check("the CSV export says the input was a link_template.csv and carries source_row", "Input: a link_template.csv file" in text and ",source_row" in text)
+    ok, results, out_r, _ = run({INPUT_CSV: os.path.join(csv_dir, "rejections.csv"), MAX_LINKS: 100, PAUSE: 0, OUTPUT: "memory:"})
+    rej = [f for f in out_r.getFeatures()] if out_r is not None else []
+    check("rejected rows are in the output as NO DATA with their row number, without geometry",
+          ok and len(rej) == 11 and sorted(f["source_row"] for f in rej if f["status"] == "NO DATA") == [3, 4, 5, 6, 7, 8, 9, 10, 11]
+          and all(f.geometry().isEmpty() for f in rej if f["source_row"] in (3, 4, 5, 6, 7, 8, 11)), len(rej))
+    bad = os.path.join(tmp, "bad.csv")
+    open(bad, "w").write("link_id,lat,lon\nX,1,2\n")
+    ok, results, _o, _ = run({INPUT_CSV: bad, MAX_LINKS: 100, PAUSE: 0, OUTPUT: "memory:"})
+    check("a CSV without the template's columns fails the run with the missing columns named", not ok)
+
 print(f"\n{sum(RESULTS)}/{len(RESULTS)} checks passed")
 sys.exit(0 if all(RESULTS) else 1)
