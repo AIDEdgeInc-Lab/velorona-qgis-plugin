@@ -1,14 +1,30 @@
 # Changelog — Velorona for QGIS
 
 Canonical human-readable version history. (The plugin manager shows the shorter `changelog=` text in `metadata.txt`; this file is the detailed record.)
-Compare any two releases: https://github.com/AIDEdgeInc-Lab/velorona-qgis-plugin/compare/v2.0.2...v2.0.3
+Compare any two releases: https://github.com/AIDEdgeInc-Lab/velorona-qgis-plugin/compare/v2.0.3...v2.0.4
 
-## Unreleased (ships with the next release)
+## 2.0.4 — 2026-12-05 (compared with 2.0.3)
+
+Why it matters: plugins.qgis.org also runs flake8 on every `.py` file in the ZIP and lists what it finds on the version page. 2.0.3 had 21
+findings there (16 in the bundled libraries, 5 in Velorona's own code). 2.0.4 has zero flake8 findings and zero Bandit findings.
 
 ### Changed
 - Code style only, no behaviour change: the single-letter variable `l` (flake8 E741, ambiguous name) is renamed in Velorona's own shipped code,
-  `core/local_dem.py` (`layer`) and `core/processing/terrain_batch.py` (`link`). The bundled libraries' style warnings are upstream code and are
-  left as they are.
+  `core/local_dem.py` (`layer`) and `core/processing/terrain_batch.py` (`link`).
+- **Bundled libraries**, through `tools/vendor_deps.py` patches (recorded in `PATCHES.md`; the wheels and their pinned hashes are unchanged):
+  - E722 bare `except:` → `except Exception:` in `jplephem/daf.py`, `skyfield/functions.py`, `skyfield/iokit.py` (2). All four are Python 2
+    import fallbacks; the same `ImportError` is caught.
+  - E731 `d = lambda b: ...` → the equivalent `def` in `jplephem/pck.py` and `jplephem/spk.py`.
+  - E101 tabs → spaces in `sgp4/functions.py` (2 continuation lines inside parentheses) and `sgp4/propagation.py` (7 comment lines). The
+    patched modules parse to exactly the same syntax tree as the originals (`tests/test_vendor.py`).
+  - E741 `l` → `longitude` in `skyfield/elementslib.py`.
+
+### Gate
+- `tools/scan_zip.py` now also runs flake8 exactly as plugins.qgis.org does (`--max-line-length=120 --select` the site's 26 enabled codes)
+  on the extracted ZIP, and fails on any finding. Bandit stays at 0.
+
+### Not changed
+- Calculations, thresholds, statuses, the bundled library versions, and the Canada and USA data.
 
 ## 2.0.3 — 2026-12-05 (compared with 2.0.2)
 
