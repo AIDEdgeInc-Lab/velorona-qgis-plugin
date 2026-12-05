@@ -41,3 +41,16 @@ notice is kept unchanged. Each changed line is marked "Velorona patch, see PATCH
   skyfield   replace  skyfield/planetarylib.py
   sgp4       replace  sgp4/omm.py
   sgp4       replace  sgp4/omm.py
+  jplephem   replace  jplephem/daf.py
+  jplephem   replace  jplephem/pck.py
+  jplephem   replace  jplephem/spk.py
+  skyfield   replace  skyfield/functions.py
+  skyfield   replace  skyfield/iokit.py
+  skyfield   replace  skyfield/iokit.py
+  skyfield   replace  skyfield/elementslib.py
+  sgp4       replace  sgp4/functions.py
+  sgp4       replace  sgp4/propagation.py
+  sgp4       replace  sgp4/propagation.py
+  sgp4       replace  sgp4/propagation.py
+  sgp4       replace  sgp4/propagation.py
+  sgp4       replace  sgp4/propagation.py
