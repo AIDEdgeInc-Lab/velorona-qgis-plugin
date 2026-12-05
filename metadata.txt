@@ -3,12 +3,14 @@ name=Velorona
 qgisMinimumVersion=4.0
 qgisMaximumVersion=4.99
 description=Telecom link evidence, inside QGIS. Explore -> Select -> Analyze -> Evidence -> Export.
-version=2.0.3
+version=2.0.4
 author=AID Edge Inc.
 email=sara.khosravi.ds@gmail.com
 license=GPL-3.0-or-later
 about=Velorona for QGIS -- Telecom link evidence, inside QGIS. 1. Explore -- Load public telecom infrastructure and your own data. 2. Select -- Choose a site, link, or two endpoints. 3. Analyze -- Run path clearance, microwave weather exposure, or satellite geometry. 4. Evidence -- See what is observed, what is calculated, and what is inferred. 5. Export -- Take the evidence with you as a structured CSV result or an Excel (.xlsx) workbook. Terrain clearance can also be run for many links at once (Processing Toolbox). United States FCC infrastructure loads automatically for the area you view (overview counts when zoomed out, detailed records and clusters when zoomed in; internet required). Three analysis engines, all reused unmodified: Terrestrial Path Clearance (aei_link_clearance), Microwave Weather Exposure (aei_mw_exposure), Satellite/Earth-Space look angles (skyfield/SGP4). Everything Velorona needs is included: install it from the Plugin Manager and start working, with no extra Python setup.
-changelog=2.0.3 - No extra Python setup: pandas is no longer needed. Includes 2.0.2 and 2.0.1 (not published here)
+changelog=2.0.4 - One-click install, no extra Python setup. Includes 2.0.0 to 2.0.3 (not published here)
+    2.0.4
+    - Zero findings on this site's security scan (Bandit and flake8): code-style fixes in Velorona and in the bundled libraries, listed in PATCHES.md. No behaviour change.
     CHANGED (2.0.3)
     - Velorona no longer needs pandas. The bundled aei-geo-features 0.1.6 imports pandas only in functions Velorona does not use, so QGIS on Linux and OSGeo4W network installs work without installing python3-pandas. No extra Python setup on any platform.
     - The only package Velorona takes from QGIS is numpy, which every QGIS includes. If it is missing, Velorona says so instead of failing.

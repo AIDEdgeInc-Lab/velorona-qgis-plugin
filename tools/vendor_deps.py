@@ -107,6 +107,109 @@ PATCHES = [
     raise NotImplementedError("sgp4.omm.parse_xml is not available in the copy bundled with Velorona for QGIS; "
                               "use OMM JSON or CSV (sgp4.omm.parse_csv)")
 """),
+    # 2.0.4: plugins.qgis.org also runs flake8 on every .py file (--max-line-length=120 --select <its enabled rules>). These fix the 16
+    # findings in the vendored code; behaviour is unchanged (import fallbacks catch the same ImportError; whitespace only in comments and
+    # inside parentheses; a lambda becomes the equivalent def; a local variable is renamed).
+    dict(dist="jplephem", kind="replace", path="jplephem/daf.py", findings="flake8 E722 x1",
+         reason="bare except -> except Exception (import fallback for _thread; catches the same ImportError)",
+         old="""except:
+    from thread import allocate_lock
+""",
+         new=f"""except Exception:  # {_PATCH_NOTE}: was a bare except
+    from thread import allocate_lock
+"""),
+    dict(dist="jplephem", kind="replace", path="jplephem/pck.py", findings="flake8 E731 x1",
+         reason="lambda assigned to a name -> the equivalent def",
+         old="""        d = lambda b: b.decode('latin-1')
+""",
+         new=f"""        def d(b):  # {_PATCH_NOTE}: was `d = lambda b: ...`
+            return b.decode('latin-1')
+"""),
+    dict(dist="jplephem", kind="replace", path="jplephem/spk.py", findings="flake8 E731 x1",
+         reason="lambda assigned to a name -> the equivalent def",
+         old="""        d = lambda b: b.decode('latin-1')
+""",
+         new=f"""        def d(b):  # {_PATCH_NOTE}: was `d = lambda b: ...`
+            return b.decode('latin-1')
+"""),
+    dict(dist="skyfield", kind="replace", path="skyfield/functions.py", findings="flake8 E722 x1",
+         reason="bare except -> except Exception (import fallback for io.BytesIO; catches the same ImportError)",
+         old="""try:
+    from io import BytesIO
+except:
+""",
+         new=f"""try:
+    from io import BytesIO
+except Exception:  # {_PATCH_NOTE}: was a bare except
+"""),
+    dict(dist="skyfield", kind="replace", path="skyfield/iokit.py", findings="flake8 E722 x1",
+         reason="bare except -> except Exception (import fallback for io.BytesIO; catches the same ImportError)",
+         old="""try:
+    from io import BytesIO
+except:
+""",
+         new=f"""try:
+    from io import BytesIO
+except Exception:  # {_PATCH_NOTE}: was a bare except
+"""),
+    dict(dist="skyfield", kind="replace", path="skyfield/iokit.py", findings="flake8 E722 x1",
+         reason="bare except -> except Exception (import fallback for urllib; catches the same ImportError)",
+         old="""    from urllib.request import urlopen
+except:
+""",
+         new=f"""    from urllib.request import urlopen
+except Exception:  # {_PATCH_NOTE}: was a bare except
+"""),
+    dict(dist="skyfield", kind="replace", path="skyfield/elementslib.py", findings="flake8 E741 x1",
+         reason="local variable `l` renamed `longitude` (same value)",
+         old="""        l = (Om + w + v)%tau
+        return Angle(radians=l)
+""",
+         new=f"""        longitude = (Om + w + v)%tau  # {_PATCH_NOTE}: variable was named `l`
+        return Angle(radians=longitude)
+"""),
+    dict(dist="sgp4", kind="replace", path="sgp4/functions.py", findings="flake8 E101 x2",
+         reason="tab -> spaces in two continuation lines inside parentheses (indentation there has no meaning)",
+         old="""\t   + 275 * mon / 9.0 // 1.0
+\t   + day
+""",
+         new="""           + 275 * mon / 9.0 // 1.0
+           + day
+"""),
+    dict(dist="sgp4", kind="replace", path="sgp4/propagation.py", findings="flake8 E101 x2",
+         reason="tab -> spaces in two comment lines",
+         old="""\t # sgp4fix identify constants and allow alternate values
+\t # just xke is used here so pass it in rather than have multiple calls
+""",
+         new="""         # sgp4fix identify constants and allow alternate values
+         # just xke is used here so pass it in rather than have multiple calls
+"""),
+    dict(dist="sgp4", kind="replace", path="sgp4/propagation.py", findings="flake8 E101 x1",
+         reason="tab -> spaces in a comment line",
+         old="""\t #  only xke and j2 are used here so pass them in directly
+""",
+         new="""         #  only xke and j2 are used here so pass them in directly
+"""),
+    dict(dist="sgp4", kind="replace", path="sgp4/propagation.py", findings="flake8 E101 x1",
+         reason="tab -> spaces in a comment line",
+         old=""" \t # -------------------------------------------------------------------------
+""",
+         new="""         # -------------------------------------------------------------------------
+"""),
+    dict(dist="sgp4", kind="replace", path="sgp4/propagation.py", findings="flake8 E101 x1",
+         reason="tab -> spaces in a comment line",
+         old="""\t# sgp4fix rename variables to clarify which mean motion is intended
+""",
+         new="""        # sgp4fix rename variables to clarify which mean motion is intended
+"""),
+    dict(dist="sgp4", kind="replace", path="sgp4/propagation.py", findings="flake8 E101 x2",
+         reason="tab -> spaces in two comment lines",
+         old="""\t# sgp4fix identify constants and allow alternate values no longer needed
+\t# getgravconst( whichconst, tumin, mu, radiusearthkm, xke, j2, j3, j4, j3oj2 );
+""",
+         new="""        # sgp4fix identify constants and allow alternate values no longer needed
+        # getgravconst( whichconst, tumin, mu, radiusearthkm, xke, j2, j3, j4, j3oj2 );
+"""),
 ]
 
 

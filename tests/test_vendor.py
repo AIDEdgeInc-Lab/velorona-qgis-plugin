@@ -283,3 +283,43 @@ def test_unreadable_versions_and_sgp4_are_logged_not_swallowed(monkeypatch):
     monkeypatch.setitem(sys.modules, "sgp4", None)
     lines = vendor_bootstrap.report_lines([])
     assert lines == [] and any("bad folder" in m for m in logged) and any("sgp4 implementation not determined" in m for m in logged)
+
+
+def _wheel_text(dist, path):
+    """The original text of a vendored file, read from the sha256-verified wheel in the build cache (dist/wheels)."""
+    entry = {e["dist"]: e for e in vendor_deps.read_lock()}[dist]
+    wheel = os.path.join(ROOT, "dist", "wheels", entry["filename"])
+    if not os.path.exists(wheel) or hashlib.sha256(open(wheel, "rb").read()).hexdigest() != entry["sha256"]:
+        pytest.skip("needs the verified wheel cache (tools/vendor_deps.py)")
+    with zipfile.ZipFile(wheel) as z:
+        return z.read(path).decode("utf-8")
+
+
+def test_whitespace_only_patches_leave_the_code_identical():
+    """2.0.4 flake8 E101 patches (tab -> spaces): the patched module parses to exactly the same syntax tree as the original."""
+    import ast
+    patches = [p for p in vendor_deps.PATCHES if "E101" in p["findings"]]
+    assert patches
+    for path in sorted({p["path"] for p in patches}):
+        dist = path.split("/", 1)[0]
+        original = _wheel_text(dist, path)
+        patched = original
+        for p in patches:
+            if p["path"] == path:
+                patched = patched.replace(p["old"], p["new"])
+        assert patched != original and "\t" not in "".join(p["new"] for p in patches if p["path"] == path)
+        assert ast.dump(ast.parse(original)) == ast.dump(ast.parse(patched)), path
+
+
+def test_the_other_flake8_patches_keep_behaviour():
+    """E722 patches: the import fallbacks still take the Python 3 branch and import the same names. (The E731 lambda -> def and the E741
+    rename are equivalent by construction; the patched files are imported by the pandas-free load check and the satellite suites.)"""
+    import importlib
+    sys.path.insert(0, vendor_bootstrap.VENDOR)
+    try:
+        assert importlib.import_module("jplephem.daf").allocate_lock is not None
+        assert importlib.import_module("skyfield.functions").BytesIO is io.BytesIO
+        iokit = importlib.import_module("skyfield.iokit")
+        assert iokit.BytesIO is io.BytesIO and iokit.urlopen.__module__ == "urllib.request"
+    finally:
+        sys.path.remove(vendor_bootstrap.VENDOR)

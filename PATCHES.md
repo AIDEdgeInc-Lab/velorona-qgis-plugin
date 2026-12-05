@@ -20,3 +20,16 @@ files still list the original files and hashes; they are not used at runtime (th
 | skyfield 1.55 | `skyfield/planetarylib.py` | replace | B101 x1 | assert -> ValueError with the same condition (planetarylib.py is imported by skyfield.api) |
 | sgp4 2.27 | `sgp4/omm.py` | replace | B405 x1 | the XML OMM reader is removed; omm.py itself is needed (skyfield.sgp4lib and Velorona's satellite feed import it for omm.initialize, fed from JSON) and nothing calls parse_xml |
 | sgp4 2.27 | `sgp4/omm.py` | replace | B314 x1 | parse_xml now raises NotImplementedError instead of parsing XML with xml.etree (unused by Velorona and skyfield) |
+| jplephem 2.24 | `jplephem/daf.py` | replace | flake8 E722 x1 | bare except -> except Exception (import fallback for _thread; catches the same ImportError) |
+| jplephem 2.24 | `jplephem/pck.py` | replace | flake8 E731 x1 | lambda assigned to a name -> the equivalent def |
+| jplephem 2.24 | `jplephem/spk.py` | replace | flake8 E731 x1 | lambda assigned to a name -> the equivalent def |
+| skyfield 1.55 | `skyfield/functions.py` | replace | flake8 E722 x1 | bare except -> except Exception (import fallback for io.BytesIO; catches the same ImportError) |
+| skyfield 1.55 | `skyfield/iokit.py` | replace | flake8 E722 x1 | bare except -> except Exception (import fallback for io.BytesIO; catches the same ImportError) |
+| skyfield 1.55 | `skyfield/iokit.py` | replace | flake8 E722 x1 | bare except -> except Exception (import fallback for urllib; catches the same ImportError) |
+| skyfield 1.55 | `skyfield/elementslib.py` | replace | flake8 E741 x1 | local variable `l` renamed `longitude` (same value) |
+| sgp4 2.27 | `sgp4/functions.py` | replace | flake8 E101 x2 | tab -> spaces in two continuation lines inside parentheses (indentation there has no meaning) |
+| sgp4 2.27 | `sgp4/propagation.py` | replace | flake8 E101 x2 | tab -> spaces in two comment lines |
+| sgp4 2.27 | `sgp4/propagation.py` | replace | flake8 E101 x1 | tab -> spaces in a comment line |
+| sgp4 2.27 | `sgp4/propagation.py` | replace | flake8 E101 x1 | tab -> spaces in a comment line |
+| sgp4 2.27 | `sgp4/propagation.py` | replace | flake8 E101 x1 | tab -> spaces in a comment line |
+| sgp4 2.27 | `sgp4/propagation.py` | replace | flake8 E101 x2 | tab -> spaces in two comment lines |
