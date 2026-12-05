@@ -1,6 +1,6 @@
 # Velorona for QGIS
 
-**Velorona QGIS Plugin 2.0.0** — Telecom link evidence, inside QGIS.
+**Velorona QGIS Plugin 2.0.1** — Telecom link evidence, inside QGIS.
 
 Velorona puts public fixed-service telecom infrastructure (Canada and the United States) on your QGIS map, checks whether a radio link has line-of-sight clearance, estimates its rain exposure, and gives you the evidence behind every answer: what was observed, what was calculated, and what was assumed. It is for telecom and microwave-link engineers, spectrum and infrastructure analysts, and GIS users who need an answer and its justification, not just a number.
 
@@ -76,7 +76,8 @@ Three, all reused unmodified:
 - Runs the Terrestrial Path Clearance above for every link of a line layer, or only its selected links, and writes **one row per link** with its status and reason. Each row is the same calculation as analysing that link on its own with the dialog's pre-filled values: the record's highest published frequency (Observed) and its antenna heights where the record carries them (Observed), otherwise 30 m (Assumed).
 - **Statuses per link:** CLEAR, WATCH, AT RISK, CRITICAL (the terrain result), **NO DATA** (a required input is missing or invalid, or elevation could not be retrieved — the reason is in the table, nothing is guessed), **ERROR** (an unexpected failure for that link) and **NOT RUN** (not attempted: over the limit, or the run was cancelled). One failing link never stops the others, and the input layer is never changed.
 - **Runs in the background** through QGIS's Processing framework, with progress and **Cancel**. Cancelling stops after the link in progress; links not reached are listed as NOT RUN, none are dropped.
-- **Limits:** up to 100 links per run by default (1,000 at most; a larger input is refused up front), terrain clearance only (no weather or satellite batch). Each link makes one elevation request; the elevation service rate-limits requests made close together — a rate-limited link is reported as NO DATA (transient, "try again"), never as a result — so use the **pause between links** (0–30 s; several seconds for more than a handful of links). A record without a published frequency is NO DATA unless you give a **fallback frequency** (then typed Assumed). Layers that are not Velorona Fixed Service layers carry no record frequency or heights, so give a fallback frequency.
+- **Limits:** up to 100 links per run by default (1,000 at most; a larger input is refused up front), terrain clearance only (no weather or satellite batch). Each link makes one elevation request; the elevation service rate-limits requests made close together — a rate-limited link is reported as NO DATA (transient, "try again"), never as a result — so use the **pause between links** (0–30 s; several seconds for more than a handful of links). A record without a published frequency is NO DATA unless you give a **fallback frequency** (then typed Assumed). On a layer of your own, a `link_id` column names each link and a `frequency_ghz` column gives it its own frequency; its heights and frequency are your data and are typed Assumed, never Observed.
+- **Velorona Map's link_template.csv** can be the input instead of a layer (2.0.1): same columns, units and results as the Map's batch; each row's `link_id`, heights and `frequency_ghz` are used (Assumed), and a row that cannot be used is NO DATA with its row number and reason.
 - Optional **CSV** output. See [docs/BATCH_TERRAIN.md](docs/BATCH_TERRAIN.md).
 
 ## Status, NO DATA and where a value came from
@@ -123,12 +124,15 @@ Terrain from a raster of your own credits neither. ECCC radar is used only insid
 
 ## Requirements
 
-Install from Plugins → Manage and Install Plugins. No extra Python setup.
+Install from Plugins → Manage and Install Plugins. No extra Python setup on Windows and macOS installers.
+On Linux (and with an OSGeo4W network install of the `qgis` package), install pandas first: your distribution's `python3-pandas`, or the OSGeo4W package `python3-pandas`.
 
 QGIS 4.0–4.99 (validated against QGIS 4.2.2 / Qt 6.11.1 / Python 3.12). Since 2.0.0 everything Velorona needs ships inside the plugin, in its `_vendor/` folder:
 `aei-link-clearance` 0.4.0, `aei-microwave-link-exposure` 0.3.1, `aei-geo-features` 0.1.5, `aei-history-contract` 0.2.1 (local history), `skyfield` 1.55, `jplephem` 2.24,
 `sgp4` 2.27 (pure-Python build) and `certifi` (used only if QGIS's Python has none). Versions and SHA-256 hashes are pinned in [`tools/vendor.lock`](tools/vendor.lock); licences are
 listed in [`THIRD_PARTY_LICENSES`](THIRD_PARTY_LICENSES). The ZIP contains no compiled code.
+
+Licence: Velorona's own code is GPL-2.0-or-later ([`LICENSE`](LICENSE)). Because the ZIP bundles Apache-2.0 libraries, which are compatible with GPL-3.0 but not GPL-2.0, the plugin ZIP as a whole is distributed under GPL-3.0-or-later ([`LICENSE-GPL-3.0.txt`](LICENSE-GPL-3.0.txt)).
 
 numpy and pandas are not bundled (they are compiled); they come from QGIS's own Python, and the QGIS 4.2.2 installer for macOS includes both. If either is missing,
 Velorona says which one and how to add it.
@@ -158,11 +162,13 @@ Velorona is published in the **QGIS Plugin Repository** ([plugins.qgis.org/plugi
 
 ## Latest QGIS release
 
-**2.0.0** — [velorona-2.0.0.zip](https://github.com/AIDEdgeInc-Lab/velorona-qgis-plugin/releases/download/v2.0.0/velorona-2.0.0.zip) ([release notes](https://github.com/AIDEdgeInc-Lab/velorona-qgis-plugin/releases/tag/v2.0.0)). Install it with Plugins → Manage and Install Plugins → **Install from ZIP**, or search for *Velorona* in the Plugin Manager once the version is listed on plugins.qgis.org. All releases: [GitHub Releases](https://github.com/AIDEdgeInc-Lab/velorona-qgis-plugin/releases).
+**2.0.1** — [velorona-2.0.1.zip](https://github.com/AIDEdgeInc-Lab/velorona-qgis-plugin/releases/download/v2.0.1/velorona-2.0.1.zip) ([release notes](https://github.com/AIDEdgeInc-Lab/velorona-qgis-plugin/releases/tag/v2.0.1)). Install it with Plugins → Manage and Install Plugins → **Install from ZIP**, or search for *Velorona* in the Plugin Manager once the version is listed on plugins.qgis.org. All releases: [GitHub Releases](https://github.com/AIDEdgeInc-Lab/velorona-qgis-plugin/releases).
 
 ## Version history
 
 ### What's new in 2.0
+
+**2.0.1** — Heights from your own layer are now labelled Assumed, not Observed (same rule as Velorona Map). The batch reads Velorona Map's link_template.csv directly, with each row's own link_id and frequency. The licence of the ZIP is stated consistently as GPL-3.0-or-later.
 
 **2.0.0** — **One-click install.** The AEI libraries, skyfield and their pure-Python dependencies now ship inside the plugin, so installing from the Plugin Manager is all it takes: no Python Console, no pip. Local history works out of the box. Messages no longer ask you to run pip, the QGIS log shows which library copies are in use, and plugin tags make Velorona easier to find. Analyses, thresholds, statuses, wording, exports and data are unchanged.
 
@@ -176,4 +182,4 @@ Earlier releases: 1.1.9 field readability and stated data status; 1.1.8 satellit
 
 ## Status
 
-Version 2.0.0. Packaged and clean-profile install tested for QGIS 4.x (validated on QGIS 4.2.2, with none of the libraries installed beforehand). Velorona is decision support for operational analysis, not a field measurement and not an outage prediction.
+Version 2.0.1. Packaged and clean-profile install tested for QGIS 4.x (validated on QGIS 4.2.2, with none of the libraries installed beforehand). Velorona is decision support for operational analysis, not a field measurement and not an outage prediction.

@@ -20,10 +20,10 @@ A library too old for the corrected earth-curvature convention stops the whole b
 
 ## One deliberate difference from the single-link flow
 The single-link dialog always shows a frequency (the record's, else 7 GHz) and the user confirms it. A batch has no confirmation step, so **a record that publishes no usable frequency is NO DATA**
-unless you enter a fallback frequency (then it is typed Assumed). Layers that are not Velorona Fixed Service layers carry no record frequency or heights: give a fallback frequency or every link is NO DATA.
+unless you enter a fallback frequency (then it is typed Assumed). On a layer that is not a Velorona Fixed Service layer, a `link_id` column names each link and a `frequency_ghz` column gives it its own frequency; its `site_a_height_m` / `site_b_height_m` are used. All are the user's data and typed Assumed (2.0.1; before, such heights were wrongly typed Observed). Without a frequency column or a fallback, a link is NO DATA.
 
 ## Parameters
-Input line layer (only selected features if chosen); most links per run (default 100, at most 1000); optional fallback frequency (0.1-100 GHz); pause between links (0-30 s); output layer; optional CSV.
+Input line layer (only selected features if chosen) **or** a link_template.csv file (2.0.1: Velorona Map's batch file, same columns and units; each row's heights and frequency typed Assumed, `link_id` and `source_row` kept, unusable rows NO DATA with the reason; parity with the Map's batch in `parity/csv_batch/`); most links per run (default 100, at most 1000); optional fallback frequency (0.1-100 GHz); pause between links (0-30 s); output layer; optional CSV.
 Each link makes one Open-Meteo elevation request (50 points). The provider rate-limits (HTTP 429 after a few thousand points in a short time was seen in the Map's parity work), which is why a run is capped,
 refused up front when the input is larger than the limit, and has an optional pause.
 

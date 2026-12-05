@@ -1,8 +1,9 @@
 """Release acceptance in the REAL QGIS application (not a bare QgsApplication): run with
     QGIS --profiles-path <fresh dir> --profile <name> --code tests/qgis_app_acceptance.py
 and these environment variables:
-    VELORONA_ACCEPT_MODE   install | seed112 | upgrade | restart
-    VELORONA_ACCEPT_ZIP    the plugin ZIP to install (install, seed112, upgrade)
+    VELORONA_ACCEPT_MODE   install | seed (alias seed112) | upgrade | restart
+    VELORONA_ACCEPT_ZIP    the plugin ZIP to install (install, seed, upgrade)
+    VELORONA_ACCEPT_EXPECT the version that must end up installed (default: the version in VELORONA_ACCEPT_ZIP's metadata.txt; needed for restart)
     VELORONA_ACCEPT_OUT    folder for report-<mode>.json and the exported files
 Run it through tools/acceptance_qgis.sh, which prepares the fresh profile and hides QGIS's Python user site (PYTHONNOUSERSITE=1) so that
 "none of the aei libraries or skyfield installed" is true and is checked, not assumed.
@@ -11,7 +12,7 @@ install  (2.0.0 test b)  the libraries are NOT importable before; QGIS's own Plu
                           "Install from ZIP" path) installs and starts the plugin; no dependency warning; no Python socket connection while the
                           plugin is imported and started; library sources logged as vendored; path clearance, weather exposure and satellite
                           geometry run on one sample link; CSV and XLSX exports are written and re-read.
-seed112  (test d step 1)  installs the given 1.x ZIP the same way, runs one weather analysis through the plugin so local history has rows.
+seed     (test d step 1)  installs the given OLDER ZIP (1.x, 2.0.0, ...) the same way, runs one weather analysis through the plugin so local history has rows.
 upgrade  (test d step 2)  same profile, QGIS restarted: installs the 2.0.0 ZIP over the running 1.x; plugin still enabled, history kept.
 restart  (test d step 3)  same profile, QGIS restarted again: 2.0.0 loads at start-up with vendored libraries and reads the same history.
 Network: the analyses call the live public services (Open-Meteo, ECCC, CelesTrak) exactly as a user's would; an outage is reported, not hidden.
@@ -29,11 +30,24 @@ from qgis.core import Qgis, QgsApplication, QgsProject, QgsSettings
 from qgis.utils import iface
 import qgis.utils
 
-MODE = os.environ["VELORONA_ACCEPT_MODE"]
+MODE = {"seed112": "seed"}.get(os.environ["VELORONA_ACCEPT_MODE"], os.environ["VELORONA_ACCEPT_MODE"])
 OUT = os.environ["VELORONA_ACCEPT_OUT"]
 ZIP = os.environ.get("VELORONA_ACCEPT_ZIP", "")
 LIBS = ["aei_link_clearance", "aei_mw_exposure", "aei_geo_features", "aei_history_contract", "skyfield", "sgp4", "jplephem"]
 os.makedirs(OUT, exist_ok=True)
+
+
+def _zip_version(path):
+    try:
+        with zipfile.ZipFile(path) as z:
+            for line in z.read("velorona/metadata.txt").decode("utf-8").splitlines():
+                if line.startswith("version="):
+                    return line.split("=", 1)[1].strip()
+    except (OSError, KeyError, zipfile.BadZipFile):
+        return None
+
+
+EXPECT = os.environ.get("VELORONA_ACCEPT_EXPECT") or (_zip_version(ZIP) if ZIP else None)
 import faulthandler  # noqa: E402
 import time as _t  # noqa: E402,F401
 _TRACE = open(os.path.join(OUT, f"trace-{MODE}.txt"), "w", buffering=1)
@@ -283,7 +297,7 @@ def main():
               REPORT["info"]["libraries_before"])
         check("precondition: no velorona plugin in the fresh profile", REPORT["info"]["installed_version_before"] is None)
     trace("before install")
-    if MODE in ("install", "seed112", "upgrade"):
+    if MODE in ("install", "seed", "upgrade"):
         n_log = len(REPORT["log"])
         ok = install(ZIP)
         pump(3)
@@ -308,7 +322,7 @@ def main():
     REPORT["info"]["library_log_lines"] = [ln[ln.index("Library "):] for ln in panel.splitlines() if "Library " in ln]
 
     if MODE in ("install", "upgrade", "restart"):
-        check("installed version is 2.0.0", REPORT["info"]["installed_version"] == "2.0.0", REPORT["info"]["installed_version"])
+        check(f"installed version is {EXPECT}", EXPECT is not None and REPORT["info"]["installed_version"] == EXPECT, REPORT["info"]["installed_version"])
     if MODE == "install":
         check("real plugin class (not the missing-dependency stub)", REPORT["info"]["plugin_class"] == "VeloronaPlugin")
         check("no Python socket connection while the plugin was imported and started", not REPORT["connections_during_load"],
@@ -322,13 +336,13 @@ def main():
                   if m in ("aei_link_clearance", "aei_mw_exposure", "aei_geo_features", "skyfield", "sgp4", "jplephem")), REPORT["info"]["libraries_after"])
         trace("before analyses")
         run_all_analyses(plugin)
-    elif MODE == "seed112":
+    elif MODE == "seed":
         sites, feats = sample_link(plugin)
         try:
             run_weather(plugin, sites, feats)
-            check("1.x weather analysis ran (history seeded)", True)
+            check(f"{REPORT['info']['installed_version']} weather analysis ran (history seeded)", True)
         except Exception as exc:
-            check("1.x weather analysis ran (history seeded)", False, f"{type(exc).__name__}: {exc}")
+            check(f"{REPORT['info']['installed_version']} weather analysis ran (history seeded)", False, f"{type(exc).__name__}: {exc}")
         pump(2)
     elif MODE in ("upgrade", "restart"):
         check("plugin still enabled in QGIS settings", QgsSettings().value("/PythonPlugins/velorona", False, bool))
@@ -338,9 +352,9 @@ def main():
             records = store.records()
             REPORT["info"]["history_records_seen_by_2_0"] = len(records)
             REPORT["info"]["history_labels_seen_by_2_0"] = len(store.labels())
-            check("local history from 1.x is readable by 2.0.0", len(records) > 0, f"{len(records)} records, {len(store.labels())} labels")
+            check("local history from the older version is readable by the new one", len(records) > 0, f"{len(records)} records, {len(store.labels())} labels")
         except Exception as exc:
-            check("local history from 1.x is readable by 2.0.0", False, f"{type(exc).__name__}: {exc}")
+            check("local history from the older version is readable by the new one", False, f"{type(exc).__name__}: {exc}")
     REPORT["info"]["history_after"] = history_snapshot()
     if MODE in ("upgrade", "restart"):
         before, after = REPORT["info"]["history_before"], REPORT["info"]["history_after"]

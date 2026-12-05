@@ -20,7 +20,7 @@ REQUIRED = ["velorona/__init__.py", "velorona/metadata.txt", "velorona/plugin.py
             "velorona/core/countries/canada.py", "velorona/core/countries/usa_fields.py", "velorona/core/record_source.py",
             "velorona/core/evidence_record.py", "velorona/core/validation.py", "velorona/core/engines/terrestrial.py",
             "velorona/core/batch.py", "velorona/core/processing/provider.py", "velorona/core/processing/terrain_batch.py",
-            "velorona/vendor_bootstrap.py", "velorona/THIRD_PARTY_LICENSES", "velorona/_vendor/VENDOR_MANIFEST.json", "velorona/_vendor/THIRD_PARTY_LICENSES"]
+            "velorona/vendor_bootstrap.py", "velorona/THIRD_PARTY_LICENSES", "velorona/LICENSE-GPL-3.0.txt", "velorona/_vendor/VENDOR_MANIFEST.json", "velorona/_vendor/THIRD_PARTY_LICENSES"]
 BINARY_SUFFIXES = (".so", ".pyd", ".dll", ".dylib", ".exe")
 ALLOWED_PRIVATE_LOOKING = {"velorona/_vendor/_fallback/certifi/cacert.pem"}      # public CA bundle (certifi), not a key
 SECRET_PATTERNS = [re.compile(p) for p in (r"ghp_[A-Za-z0-9]{20,}", r"github_pat_[A-Za-z0-9_]{20,}", r"gh[osu]_[A-Za-z0-9]{20,}", r"AKIA[0-9A-Z]{16}",
@@ -100,6 +100,13 @@ def main(path, expected=None):
         notes.append("metadata.txt parses with configparser interpolation (as the plugin repository does)")
     except (configparser.Error, KeyError) as exc:
         problems.append(f"metadata.txt is rejected by the plugin repository's parser: {str(exc)[:160]}")
+    # The licence of the combined ZIP must be stated the same way everywhere (bundled Apache-2.0 libraries -> GPL-3.0-or-later).
+    if meta.get("license", "").strip() != "GPL-3.0-or-later":
+        problems.append(f"metadata.txt license={meta.get('license')!r}; the ZIP bundles Apache-2.0 code, so it must be GPL-3.0-or-later")
+    if "velorona/THIRD_PARTY_LICENSES" in names and "GPL-3.0-or-later" not in z.read("velorona/THIRD_PARTY_LICENSES").decode("utf-8", "replace"):
+        problems.append("THIRD_PARTY_LICENSES does not state GPL-3.0-or-later for the combined ZIP")
+    if "velorona/LICENSE-GPL-3.0.txt" in names and "Version 3, 29 June 2007" not in z.read("velorona/LICENSE-GPL-3.0.txt").decode("utf-8", "replace"):
+        problems.append("LICENSE-GPL-3.0.txt is not the GNU GPL version 3 text")
     req = z.read("velorona/requirements.txt").decode()
     notes.append("requirements.txt: " + "; ".join(ln for ln in req.splitlines() if ln and not ln.startswith("#")))
     total = sum(i.file_size for i in infos)

@@ -61,11 +61,25 @@ def is_fcc(attrs) -> bool:
     return str(attrs.get("country") or "").upper() == "US" or "FCC" in str(attrs.get("source") or "")
 
 
+def is_licence_record(attrs) -> bool:
+    """True when the attributes are a licence record from a register Velorona reads (ISED Fixed Service, FCC ULS). Only such a record can
+    carry Observed values. A layer of the user's own (a CSV turned into lines, a planning layer) is user-supplied data, whatever its column
+    names: its values are used, but typed Assumed (same rule as Velorona Map's batch: "User-provided ... -- not a sourced observation")."""
+    attrs = attrs or {}
+    return is_fcc(attrs) or "ISED" in str(attrs.get("source") or "").upper()
+
+
+def user_provided_source(where: str) -> str:
+    """Source text for a value the user supplied (Velorona Map's wording for its batch input file)."""
+    return f"User-provided ({where}) -- not a sourced observation"
+
+
 def record_labels(attrs) -> RecordLabels:
     return _FCC if is_fcc(attrs) else _ISED
 
 
-def frequency_origin(record_ghz: Optional[float], record_note: str, used_ghz: float, labels: RecordLabels = _ISED) -> Tuple[str, str]:
+def frequency_origin(record_ghz: Optional[float], record_note: str, used_ghz: float, labels: RecordLabels = _ISED,
+                     user_ghz: Optional[float] = None, user_where: str = "") -> Tuple[str, str]:
     """('Observed' | 'Assumed', note) for the frequency actually used in an analysis.
 
     * no record value (analysis not bound to a record, or the record publishes none) -> Assumed
@@ -73,6 +87,8 @@ def frequency_origin(record_ghz: Optional[float], record_note: str, used_ghz: fl
     * used differs (the user overrode it)                                        -> Assumed, and the note says what the record said
     """
     if record_ghz is None:
+        if user_ghz is not None and abs(float(used_ghz) - float(user_ghz)) <= SAME_GHZ_TOLERANCE:
+            return "Assumed", user_provided_source(user_where or "your data")
         return "Assumed", "User, via analysis dialog (not sourced from license data)"
     if abs(float(used_ghz) - float(record_ghz)) <= SAME_GHZ_TOLERANCE:
         return "Observed", f"{labels.record_prefix} -- {record_note}"
@@ -81,12 +97,16 @@ def frequency_origin(record_ghz: Optional[float], record_note: str, used_ghz: fl
             f"{used_ghz:g} GHz was entered instead.")
 
 
-def height_origin(record_m: Optional[float], used_m: float, record_source: str = "") -> Tuple[str, str]:
+def height_origin(record_m: Optional[float], used_m: float, record_source: str = "", user_m: Optional[float] = None,
+                  user_where: str = "") -> Tuple[str, str]:
     """('Observed' | 'Assumed', source text) for an antenna height actually used in an analysis.
 
     Same rule as the frequency (spec F.2: "antenna height Observed only if the record carries it, else Assumed"; F.1: overridden by the user it
-    becomes Assumed). A record that carries no height leaves the engine default, which is Assumed."""
+    becomes Assumed). ``record_m`` is a height from a LICENCE record only (see is_licence_record). A height from the user's own data
+    (``user_m``, e.g. a layer column) is Assumed, user-provided. A record that carries no height leaves the engine default, which is Assumed."""
     if record_m is None:
+        if user_m is not None and abs(float(used_m) - float(user_m)) <= SAME_GHZ_TOLERANCE:
+            return "Assumed", user_provided_source(user_where or "your data")
         return "Assumed", "User, via analysis dialog (default shown, user-confirmed)"
     if abs(float(used_m) - float(record_m)) <= SAME_GHZ_TOLERANCE:      # the tolerance is far below a centimetre in either unit
         return "Observed", record_source or "Record"

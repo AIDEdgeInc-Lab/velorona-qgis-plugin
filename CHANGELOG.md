@@ -1,7 +1,26 @@
 # Changelog — Velorona for QGIS
 
 Canonical human-readable version history. (The plugin manager shows the shorter `changelog=` text in `metadata.txt`; this file is the detailed record.)
-Compare any two releases: https://github.com/AIDEdgeInc-Lab/velorona-qgis-plugin/compare/v1.1.12...v2.0.0
+Compare any two releases: https://github.com/AIDEdgeInc-Lab/velorona-qgis-plugin/compare/v2.0.0...v2.0.1
+
+## 2.0.1 — 2026-12-04 (compared with 2.0.0)
+
+Why it matters: an antenna height you typed into your own layer was shown as Observed, which is evidence it never was. The batch can now take the same link_template.csv as Velorona Map and give the same answers.
+
+### Fixed
+- **Evidence label of antenna heights.** A height is Observed only when it comes from an ISED Fixed Service or FCC ULS licence record that carries it (the record states its `height_source`) and the value used is the record's own. Heights from a layer of your own (for example link_template.csv made into lines) are still used, but now typed **Assumed**: "User-provided (layer attribute 'site_a_height_m') -- not a sourced observation". Velorona Map uses the same rule. Before, the batch (Processing Toolbox) and single-link analysis labelled them Observed. `tests/test_height_provenance.py` locks the label for each source.
+
+### Added
+- **Batch from link_template.csv.** The Processing algorithm has a new input, "Or: a link_template.csv file". The file is Velorona Map's batch file, with the same columns, units and spec: `link_id, site_a_lat, site_a_lon, site_a_height_m, site_b_lat, site_b_lon, site_b_height_m, frequency_ghz`. Each row's own heights and frequency are used, typed Assumed ("User-provided (batch input file) -- not a sourced observation"), and its `link_id` is kept. The file is parsed by the shared library's parser (`aei_link_clearance.batch.parse_links_csv`) with the Map's row checks (finite numbers, coordinate range, Site A ≠ Site B, unique `link_id`). A rejected row is NO DATA with its source row and reason. The output has a new `source_row` column, and CSV rows become EPSG:4326 lines.
+- On a link layer of your own, a `link_id` column names the link when there is no `id`, and a `frequency_ghz` column gives each link its own frequency (Assumed) before the run-wide fallback.
+- `parity/csv_batch/csv_batch_parity.py` runs the Map's shipped parser and batch analyzer next to this batch on the Map's `link_template.csv` and `sample_links.csv`, plus `tests/fixtures/csv_batch/rejections.csv`, with the same deterministic terrain on both sides.
+
+### Changed
+- **Licence statement.** Velorona's own code stays GPL-2.0-or-later (`LICENSE`). The plugin ZIP bundles Apache-2.0 libraries, which are GPL-3.0-compatible but not GPL-2.0-compatible, so the ZIP as a whole is GPL-3.0-or-later: `metadata.txt` `license=GPL-3.0-or-later`, the GNU GPL v3 text in `LICENSE-GPL-3.0.txt`, and `THIRD_PARTY_LICENSES` says the same. `verify_package.py` fails a ZIP where these disagree. The AEI libraries are not relicensed.
+- **Installer wording.** README and `about`: no extra Python setup on the Windows and macOS installers. The Windows standalone installer is built from OSGeo4W `qgis-full`, which includes `python3-pandas`; the macOS 4.2.2 bundle includes pandas. On Linux, or with an OSGeo4W network install of `qgis`, pandas is not included: install `python3-pandas`. The missing-pandas message says the same.
+
+### Not changed
+- Calculations, thresholds, statuses, the bundled library versions (`tools/vendor.lock`), and the Canada and USA data.
 
 ## 2.0.0 — 2026-12-04 (compared with 1.1.12)
 

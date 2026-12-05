@@ -3,25 +3,22 @@ name=Velorona
 qgisMinimumVersion=4.0
 qgisMaximumVersion=4.99
 description=Telecom link evidence, inside QGIS. Explore -> Select -> Analyze -> Evidence -> Export.
-version=2.0.0
+version=2.0.1
 author=AID Edge Inc.
 email=sara.khosravi.ds@gmail.com
-license=GPL-2.0-or-later
-about=Velorona for QGIS -- Telecom link evidence, inside QGIS. 1. Explore -- Load public telecom infrastructure and your own data. 2. Select -- Choose a site, link, or two endpoints. 3. Analyze -- Run path clearance, microwave weather exposure, or satellite geometry. 4. Evidence -- See what is observed, what is calculated, and what is inferred. 5. Export -- Take the evidence with you as a structured CSV result or an Excel (.xlsx) workbook. Terrain clearance can also be run for many links at once (Processing Toolbox). United States FCC infrastructure loads automatically for the area you view (overview counts when zoomed out, detailed records and clusters when zoomed in; internet required). Three analysis engines, all reused unmodified: Terrestrial Path Clearance (aei_link_clearance), Microwave Weather Exposure (aei_mw_exposure), Satellite/Earth-Space look angles (skyfield/SGP4). Everything Velorona needs is included: install it from the Plugin Manager and start working, with no extra Python setup.
-changelog=2.0.0 - One-click install: nothing else to set up
+license=GPL-3.0-or-later
+about=Velorona for QGIS -- Telecom link evidence, inside QGIS. 1. Explore -- Load public telecom infrastructure and your own data. 2. Select -- Choose a site, link, or two endpoints. 3. Analyze -- Run path clearance, microwave weather exposure, or satellite geometry. 4. Evidence -- See what is observed, what is calculated, and what is inferred. 5. Export -- Take the evidence with you as a structured CSV result or an Excel (.xlsx) workbook. Terrain clearance can also be run for many links at once (Processing Toolbox). United States FCC infrastructure loads automatically for the area you view (overview counts when zoomed out, detailed records and clusters when zoomed in; internet required). Three analysis engines, all reused unmodified: Terrestrial Path Clearance (aei_link_clearance), Microwave Weather Exposure (aei_mw_exposure), Satellite/Earth-Space look angles (skyfield/SGP4). Everything Velorona needs is included: install it from the Plugin Manager and start working, with no extra Python setup on Windows and macOS installers. On Linux, install python3-pandas first.
+changelog=2.0.1 - Correct evidence labels for your own data; the batch reads Velorona Map's link_template.csv
+    FIXED
+    - Antenna heights from a layer of your own (not an ISED or FCC licence record) were labelled Observed in the batch and in single-link analysis. They are now Assumed ("User-provided ... not a sourced observation"), as in Velorona Map. Heights from a licence record that carries them stay Observed.
     NEW
-    - Everything Velorona needs now ships inside the plugin: aei-link-clearance 0.4.0, aei-microwave-link-exposure 0.3.1, aei-geo-features 0.1.5, aei-history-contract 0.2.1, skyfield 1.55, jplephem 2.24, sgp4 2.27 and certifi. Install from the Plugin Manager and the plugin works; no Python Console and no pip.
-    - Local history and "What changed" work out of the box (aei-history-contract is included).
-    - The QGIS log (Velorona tab) lists which copy of each library is in use and its version.
+    - Batch terrain clearance (Processing Toolbox) accepts Velorona Map's link_template.csv file directly; no line layer needed. Each row's own link_id, heights and frequency_ghz are used and typed Assumed. Rows that cannot be used are listed as NO DATA with their row number and the reason. Results match Velorona Map's batch on the shared sample links.
+    - On a link layer of your own, a link_id column names the link and a frequency_ghz column gives each link its own frequency.
     CHANGED
-    - Messages no longer tell you to run pip. If a library cannot be loaded, the message says to restart QGIS or reinstall the plugin.
-    - Plugin tags added, so the plugin is easier to find in the Plugin Manager.
+    - Licence: the plugin ZIP as a whole is GPL-3.0-or-later because it bundles Apache-2.0 libraries (text in LICENSE-GPL-3.0.txt). Velorona's own code stays GPL-2.0-or-later.
+    - No extra Python setup on the Windows and macOS installers. On Linux, install python3-pandas first.
     NOT CHANGED
-    - Analyses, thresholds, statuses, evidence wording, exports and the Canada and USA data. Results are identical to 1.1.12 with the same library versions.
-    UPGRADING FROM 1.x
-    - Your local history and QGIS settings are kept. Restart QGIS once after upgrading so the bundled libraries are used. Libraries you installed with pip for 1.x can stay; Velorona no longer uses them.
-    REQUIREMENTS
-    - QGIS 4.0-4.99. numpy and pandas come from QGIS's own Python (the QGIS 4.2.2 macOS installer includes both). If your QGIS lacks one, Velorona says which and how to add it.
+    - Calculations, thresholds, statuses, the bundled libraries and the Canada and USA data.
     Earlier versions: see CHANGELOG.md in the repository (https://github.com/AIDEdgeInc-Lab/velorona-qgis-plugin/blob/main/CHANGELOG.md).
 tracker=https://github.com/AIDEdgeInc-Lab/velorona-qgis-plugin/issues
 repository=https://github.com/AIDEdgeInc-Lab/velorona-qgis-plugin
