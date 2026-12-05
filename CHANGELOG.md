@@ -1,7 +1,31 @@
 # Changelog — Velorona for QGIS
 
 Canonical human-readable version history. (The plugin manager shows the shorter `changelog=` text in `metadata.txt`; this file is the detailed record.)
-Compare any two releases: https://github.com/AIDEdgeInc-Lab/velorona-qgis-plugin/compare/v2.0.0...v2.0.2
+Compare any two releases: https://github.com/AIDEdgeInc-Lab/velorona-qgis-plugin/compare/v2.0.2...v2.0.3
+
+## 2.0.3 — 2026-12-05 (compared with 2.0.2)
+
+Why it matters: QGIS on Linux and OSGeo4W network installs ship numpy but not pandas, and until 2.0.2 Velorona would not start there without
+`python3-pandas`. 2.0.3 needs no pandas anywhere: install from the Plugin Manager and start working, on every platform.
+
+### Changed
+- **pandas is no longer needed.** The bundled `aei-geo-features` is now 0.1.6 (PyPI sha256 `d065d7a8…692a`, pinned in `tools/vendor.lock`). It
+  imports pandas only inside its four DataFrame helpers, which Velorona never calls. The three functions Velorona uses (`EARTH_RADIUS_KM`,
+  `haversine_distance`, `validate_coordinate`) are unchanged. All 2.0.2 patches to the vendored code are still applied (`PATCHES.md`).
+- **Wording.** README, `about` and the missing-dependency message now say "No extra Python setup.", with no Linux/`python3-pandas` instruction.
+- **numpy only.** The dependency guard checks numpy, the one compiled package Velorona takes from QGIS. Every QGIS includes numpy; if it is
+  missing, the message says to repair or reinstall QGIS. The start-up log no longer looks up pandas.
+
+### Added
+- `tools/check_pandas_free_load.py`: makes pandas absent, unpacks the release ZIP and runs QGIS's `classFactory`, then imports every module of
+  the plugin and of its bundled libraries. It fails on any pandas import attempt or import failure. Two library modules Velorona never uses
+  (`skyfield.data.mpc`, which needs pandas, and `sgp4.wrapper`, which needs sgp4's compiled extension) are not imported, and must still be
+  absent at the end, which proves no load path reaches them. On the 2.0.2 ZIP the check fails, naming `aei_geo_features/geo.py:21`.
+  It runs in `tools/gate.sh` (QGIS 4.2.2) and in CI inside the official `qgis/qgis` images, which have no pandas. The release
+  validation's Linux clean install no longer installs pandas, and fails if the image has it.
+
+### Not changed
+- Calculations, thresholds, statuses, the other bundled library versions, and the Canada and USA data.
 
 ## 2.0.2 — 2026-12-04 (compared with 2.0.0; includes 2.0.1)
 
