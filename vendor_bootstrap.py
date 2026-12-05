@@ -62,8 +62,8 @@ def _system_version(dist: str, import_name: str, location: str) -> str:
             name = (d.metadata["Name"] or "").lower().replace("_", "-")
             if name == dist.lower().replace("_", "-"):
                 return d.version
-    except Exception:  # noqa: BLE001 - a broken foreign install must never stop the plugin; "unknown" is reported instead
-        pass
+    except Exception as exc:  # noqa: BLE001 - a broken foreign install must never stop the plugin; "unknown" is reported instead
+        log_info(f"Library {dist}: version not readable from its install folder ({type(exc).__name__}: {exc}); using the module's own __version__")
     module = sys.modules.get(import_name)
     return str(getattr(module, "__version__", "unknown"))
 
@@ -101,9 +101,20 @@ def report_lines(rows=None) -> list[str]:
     try:
         import sgp4.api
         lines.append("sgp4 implementation: " + ("compiled (accelerated)" if getattr(sgp4.api, "accelerated", False) else "pure Python"))
-    except Exception:  # noqa: BLE001 - diagnosis only
-        pass
+    except Exception as exc:  # noqa: BLE001 - diagnosis only; never stops the plugin
+        log_info(f"sgp4 implementation not determined ({type(exc).__name__}: {exc})")
     return lines
+
+
+def log_info(message: str) -> None:
+    """A fallback worth knowing about, logged at Info level (QGIS log panel, tag "Velorona"). Outside QGIS (unit tests), or if the log itself
+    fails, it goes to stderr. Never raises: it is called on plugin-load paths that must not stop the plugin from loading."""
+    try:
+        from qgis.core import Qgis, QgsMessageLog
+
+        QgsMessageLog.logMessage(message, "Velorona", Qgis.MessageLevel.Info)
+    except Exception:  # noqa: BLE001 - no QGIS (unit tests) or a broken log panel: stderr instead
+        print("Velorona: " + message, file=sys.stderr)
 
 
 def log_sources(rows=None) -> None:
