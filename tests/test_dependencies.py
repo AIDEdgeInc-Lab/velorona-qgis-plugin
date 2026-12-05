@@ -13,8 +13,10 @@ LC_REQUIREMENT = "aei-link-clearance>=0.3.0,<0.5"   # 0.2.0 corrected the earth-
 def test_missing_requirements_reports_only_absent_packages(monkeypatch):
     monkeypatch.setattr(dependencies, "_is_installed", lambda name: name != "aei_link_clearance")
     assert dependencies.missing_requirements() == [LC_REQUIREMENT]
+    monkeypatch.setattr(dependencies, "_is_installed", lambda name: name != "numpy")
+    assert dependencies.missing_requirements() == ["numpy"]                 # numpy comes from QGIS and is checked too
     monkeypatch.setattr(dependencies, "_is_installed", lambda name: name != "pandas")
-    assert dependencies.missing_requirements() == ["pandas"]                # numpy/pandas come from QGIS and are checked too
+    assert dependencies.missing_requirements() == []                        # 2.0.3: pandas is not needed
 
 
 def test_missing_requirements_empty_when_all_present(monkeypatch):
@@ -48,10 +50,15 @@ def test_link_clearance_requires_the_corrected_release_line():
     assert ("aei_link_clearance", LC_REQUIREMENT) in dependencies.REQUIREMENTS
 
 
-def test_numpy_or_pandas_missing_points_at_qgis_not_at_the_plugin():
-    msg = dependencies.install_message(["pandas"])
-    assert "QGIS's Python has no pandas" in msg and "python3-pandas" in msg and "pip" not in msg
-    assert "reinstall Velorona" not in msg
+def test_numpy_missing_points_at_qgis_not_at_the_plugin():
+    msg = dependencies.install_message(["numpy"])
+    assert "QGIS's Python has no numpy" in msg and "reinstall QGIS" in msg and "pip" not in msg
+    assert "reinstall Velorona" not in msg and "pandas" not in msg and "Linux" not in msg
+
+
+def test_pandas_is_not_a_requirement_any_more():
+    names = {name for name, _ in dependencies.REQUIREMENTS + dependencies.OPTIONAL_REQUIREMENTS + dependencies.QGIS_PROVIDED}
+    assert "pandas" not in names and "numpy" in names
 
 
 def test_installed_link_clearance_is_inside_the_declared_range():

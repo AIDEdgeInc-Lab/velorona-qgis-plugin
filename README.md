@@ -1,6 +1,6 @@
 # Velorona for QGIS
 
-**Velorona QGIS Plugin 2.0.2** — Telecom link evidence, inside QGIS.
+**Velorona QGIS Plugin 2.0.3** — Telecom link evidence, inside QGIS.
 
 Velorona puts public fixed-service telecom infrastructure (Canada and the United States) on your QGIS map, checks whether a radio link has line-of-sight clearance, estimates its rain exposure, and gives you the evidence behind every answer: what was observed, what was calculated, and what was assumed. It is for telecom and microwave-link engineers, spectrum and infrastructure analysts, and GIS users who need an answer and its justification, not just a number.
 
@@ -124,18 +124,17 @@ Terrain from a raster of your own credits neither. ECCC radar is used only insid
 
 ## Requirements
 
-Install from Plugins → Manage and Install Plugins. No extra Python setup on Windows and macOS installers.
-On Linux (and with an OSGeo4W network install of the `qgis` package), install pandas first: your distribution's `python3-pandas`, or the OSGeo4W package `python3-pandas`.
+Install from Plugins → Manage and Install Plugins. No extra Python setup.
 
 QGIS 4.0–4.99 (validated against QGIS 4.2.2 / Qt 6.11.1 / Python 3.12). Since 2.0.0 everything Velorona needs ships inside the plugin, in its `_vendor/` folder:
-`aei-link-clearance` 0.4.0, `aei-microwave-link-exposure` 0.3.1, `aei-geo-features` 0.1.5, `aei-history-contract` 0.2.1 (local history), `skyfield` 1.55, `jplephem` 2.24,
+`aei-link-clearance` 0.4.0, `aei-microwave-link-exposure` 0.3.1, `aei-geo-features` 0.1.6, `aei-history-contract` 0.2.1 (local history), `skyfield` 1.55, `jplephem` 2.24,
 `sgp4` 2.27 (pure-Python build) and `certifi` (used only if QGIS's Python has none). Versions and SHA-256 hashes are pinned in [`tools/vendor.lock`](tools/vendor.lock); licences are
 listed in [`THIRD_PARTY_LICENSES`](THIRD_PARTY_LICENSES). The ZIP contains no compiled code.
 
 Licence: Velorona's own code is GPL-2.0-or-later ([`LICENSE`](LICENSE)). Because the ZIP bundles Apache-2.0 libraries, which are compatible with GPL-3.0 but not GPL-2.0, the plugin ZIP as a whole is distributed under GPL-3.0-or-later ([`LICENSE-GPL-3.0.txt`](LICENSE-GPL-3.0.txt)).
 
-numpy and pandas are not bundled (they are compiled); they come from QGIS's own Python, and the QGIS 4.2.2 installer for macOS includes both. If either is missing,
-Velorona says which one and how to add it.
+numpy is not bundled (it is compiled); it comes from QGIS's own Python, and every QGIS installation includes it. If it is missing, Velorona says so.
+pandas is not needed (since 2.0.3).
 
 The bundled copies are loaded first, so a different version installed in QGIS's Python (for example one you installed with pip for Velorona 1.x) is not used; you can leave
 it or remove it. The QGIS log (View → Panels → Log Messages, tab *Velorona*) lists each library, its version and whether the bundled copy is in use.
@@ -158,15 +157,17 @@ preference that affects every plugin and project.
 
 Velorona is published in the **QGIS Plugin Repository** ([plugins.qgis.org/plugins/velorona](https://plugins.qgis.org/plugins/velorona/)) and as a ZIP on [GitHub Releases](https://github.com/AIDEdgeInc-Lab/velorona-qgis-plugin/releases). In QGIS: **Plugins → Manage and Install Plugins**, search for *Velorona* and install; or download the ZIP from GitHub and use **Install from ZIP**. That is all: no Python Console, no pip.
 
-**Upgrading from 1.x:** install 2.0.2 over it as usual, then restart QGIS once so the bundled libraries are used. Your local history and QGIS settings are kept.
+**Upgrading from 1.x:** install 2.0.3 over it as usual, then restart QGIS once so the bundled libraries are used. Your local history and QGIS settings are kept.
 
 ## Latest QGIS release
 
-**2.0.2** — [velorona-2.0.2.zip](https://github.com/AIDEdgeInc-Lab/velorona-qgis-plugin/releases/download/v2.0.2/velorona-2.0.2.zip) ([release notes](https://github.com/AIDEdgeInc-Lab/velorona-qgis-plugin/releases/tag/v2.0.2)). Install it with Plugins → Manage and Install Plugins → **Install from ZIP**, or search for *Velorona* in the Plugin Manager once the version is listed on plugins.qgis.org. All releases: [GitHub Releases](https://github.com/AIDEdgeInc-Lab/velorona-qgis-plugin/releases).
+**2.0.3** — [velorona-2.0.3.zip](https://github.com/AIDEdgeInc-Lab/velorona-qgis-plugin/releases/download/v2.0.3/velorona-2.0.3.zip) ([release notes](https://github.com/AIDEdgeInc-Lab/velorona-qgis-plugin/releases/tag/v2.0.3)). Install it with Plugins → Manage and Install Plugins → **Install from ZIP**, or search for *Velorona* in the Plugin Manager once the version is listed on plugins.qgis.org. All releases: [GitHub Releases](https://github.com/AIDEdgeInc-Lab/velorona-qgis-plugin/releases).
 
 ## Version history
 
 ### What's new in 2.0
+
+**2.0.3** — **No extra Python setup on any platform.** pandas is no longer needed (bundled `aei-geo-features` 0.1.6), so QGIS on Linux and OSGeo4W network installs work without `python3-pandas`.
 
 **2.0.2** — Passes the plugins.qgis.org security scan: the bundled libraries no longer ship code Velorona never runs (their test suites and tools), a few lines in them are rewritten (listed in [PATCHES.md](PATCHES.md)), and start-up writes any ignored error to the QGIS log. Includes 2.0.1, which was released on GitHub only.
 
@@ -184,4 +185,4 @@ Earlier releases: 1.1.9 field readability and stated data status; 1.1.8 satellit
 
 ## Status
 
-Version 2.0.2. Packaged and clean-profile install tested for QGIS 4.x (validated on QGIS 4.2.2, with none of the libraries installed beforehand). Velorona is decision support for operational analysis, not a field measurement and not an outage prediction.
+Version 2.0.3. Packaged and clean-profile install tested for QGIS 4.x (validated on QGIS 4.2.2, with none of the libraries installed beforehand). Velorona is decision support for operational analysis, not a field measurement and not an outage prediction.

@@ -1,7 +1,8 @@
 """Third-party packages Velorona needs, and the message shown when one cannot be imported.
 
 Since 2.0.0 every package in REQUIREMENTS / OPTIONAL_REQUIREMENTS ships inside the plugin (_vendor/, tools/vendor.lock), so these messages
-should never appear on a clean install; numpy and pandas (QGIS_PROVIDED) come with QGIS itself. No message tells the user to run pip.
+should never appear on a clean install; numpy (QGIS_PROVIDED) comes with every QGIS. pandas is not needed (2.0.3: aei-geo-features 0.1.6 imports it
+only in DataFrame helpers Velorona never calls). No message tells the user to run pip.
 
 Pure stdlib -- runs without QGIS. Keep REQUIREMENTS in step with requirements.txt and tools/vendor.lock."""
 
@@ -22,8 +23,9 @@ REQUIREMENTS = [
 OPTIONAL_REQUIREMENTS = [
     ("aei_history_contract", "aei-history-contract>=0.2.0,<0.3"),
 ]
-# Compiled packages the bundled libraries import, which a plugin ZIP may not carry: they come from QGIS's own Python.
-QGIS_PROVIDED = [("numpy", "numpy"), ("pandas", "pandas")]
+# The compiled package the bundled libraries import, which a plugin ZIP may not carry: it comes from QGIS's own Python (every QGIS installer
+# and distribution package includes numpy). pandas is no longer needed (2.0.3).
+QGIS_PROVIDED = [("numpy", "numpy")]
 REINSTALL = ("reinstall Velorona from Plugins > Manage and Install Plugins (the packages it needs ship inside the plugin), then restart QGIS")
 
 
@@ -35,7 +37,7 @@ def _is_installed(import_name: str) -> bool:
 
 
 def missing_requirements() -> list[str]:
-    """Requirements whose package cannot be found: the bundled ones, then numpy/pandas from QGIS."""
+    """Requirements whose package cannot be found: the bundled ones, then numpy from QGIS."""
     return [pip for name, pip in REQUIREMENTS + QGIS_PROVIDED if not _is_installed(name)]
 
 
@@ -95,9 +97,8 @@ def install_message(missing: list[str], detail: str = "") -> str:
     bundled = [m for m in missing if m not in from_qgis]
     parts = [f"Velorona could not start{tail}."]
     if from_qgis:
-        parts.append(f"QGIS's Python has no {' or '.join(from_qgis)}, which Velorona's libraries use. The QGIS installers for Windows and macOS include "
-                     f"them. On Linux, install your distribution's {' and '.join('python3-' + m for m in from_qgis)} package; with an OSGeo4W network "
-                     f"install, add the OSGeo4W package {' and '.join('python3-' + m for m in from_qgis)}. Then restart QGIS.")
+        parts.append(f"QGIS's Python has no {' or '.join(from_qgis)}, which Velorona's libraries use. Every QGIS installation includes it, so "
+                     f"this QGIS is incomplete: repair or reinstall QGIS, then restart QGIS.")
     if bundled:
         parts.append(f"The plugin folder is missing {', '.join(bundled)}: {REINSTALL}.")
     return " ".join(parts)

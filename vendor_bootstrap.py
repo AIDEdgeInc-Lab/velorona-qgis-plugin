@@ -6,7 +6,7 @@ Pure stdlib, no network, no QGIS import at module level. Called once from classF
   * _vendor/_fallback/  is APPENDED, so it is used only when QGIS's Python has no copy of its own (certifi: QGIS's CA bundle is never
                         replaced for other plugins).
 
-numpy and pandas are not bundled (they contain compiled code); they come from QGIS. A library that was already imported before Velorona
+numpy is not bundled (it contains compiled code); it comes from QGIS. pandas is not needed (2.0.3) and is not looked up. A library that was already imported before Velorona
 loaded (for example by an older Velorona in the same QGIS session) stays the one in use until QGIS restarts; source_report() says so.
 """
 from __future__ import annotations
@@ -20,7 +20,7 @@ from importlib.util import find_spec
 HERE = os.path.dirname(os.path.abspath(__file__))
 VENDOR = os.path.join(HERE, "_vendor")
 FALLBACK = os.path.join(VENDOR, "_fallback")
-QGIS_PROVIDED = ("numpy", "pandas")          # import names; reported for diagnosis, never bundled
+QGIS_PROVIDED = ("numpy",)                   # import names; reported for diagnosis, never bundled. pandas is not needed and never looked up (2.0.3)
 
 
 def activate(vendor: str = VENDOR) -> bool:
@@ -70,7 +70,7 @@ def _system_version(dist: str, import_name: str, location: str) -> str:
 
 def source_report(vendor: str = VENDOR) -> list[dict]:
     """One row per bundled library and per QGIS-provided package: {dist, import_name, source, version, path}.
-    source is "vendored", "qgis" (QGIS's own copy: numpy, pandas, and a fallback package such as certifi), "system" (another copy of a
+    source is "vendored", "qgis" (QGIS's own copy: numpy, and a fallback package such as certifi), "system" (another copy of a
     front package wins: should not happen on a clean install; restart QGIS), or "missing"."""
     root = os.path.realpath(vendor) + os.sep
     rows = []
