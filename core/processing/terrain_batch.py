@@ -157,7 +157,7 @@ class TerrainClearanceBatch(QgsProcessingAlgorithm):
             links, _ = batchmod.links_from_csv(text)
         except batchmod.CsvInputError as exc:
             raise QgsProcessingException(f"{csv_path}: {exc}")
-        ends = {str(l.attrs["link_id"]): (l.site_a, l.site_b) for l in links}
+        ends = {str(link.attrs["link_id"]): (link.site_a, link.site_b) for link in links}
         feedback.pushInfo(f"{len(links)} usable row(s) read from {csv_path}.")
         fields = QgsFields()
         for column in batchmod.COLUMNS:
