@@ -264,7 +264,7 @@ _vendor/LICENSES/<package>-<version>/ and in each package's .dist-info folder. G
   package                        version      licence     wheel
 {rows}
 
-Not bundled (provided by QGIS's own Python): numpy, pandas, requests and its dependencies.
+Not bundled (provided by QGIS's own Python): numpy, requests and its dependencies. pandas is not needed (since 2.0.3).
 
 Licence compatibility with GPL-2.0-or-later:
   - MIT (skyfield, jplephem, sgp4): permissive, compatible with GPL-2.0 and GPL-3.0.
