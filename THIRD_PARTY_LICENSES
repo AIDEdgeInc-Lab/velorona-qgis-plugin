@@ -27,3 +27,17 @@ Licence compatibility with GPL-2.0-or-later:
     with GPL-2.0-only. Because Velorona is GPL-2.0-OR-LATER, the combined ZIP is distributed under the terms of GPL-3.0-or-later
     (full text: LICENSE-GPL-3.0.txt). The four libraries themselves stay Apache-2.0.
     These four packages are published by AID Edge Inc., the author of this plugin.
+
+Modified files (since 2.0.2). The plugin site's security scan (Bandit) covers every .py file in the ZIP, so a few vendored files are removed or
+changed after the sha256-verified wheels are unpacked. The MIT licences of these packages allow modification; every licence and copyright
+notice is kept unchanged. Each changed line is marked "Velorona patch, see PATCHES.md". Details and reasons: PATCHES.md.
+  sgp4       drop     sgp4/tests.py
+  jplephem   drop     jplephem/test.py
+  jplephem   drop     jplephem/ascii.py
+  jplephem   drop     jplephem/excerpter.py
+  jplephem   drop     jplephem/commandline.py
+  jplephem   drop     jplephem/__main__.py
+  jplephem   replace  jplephem/daf.py
+  skyfield   replace  skyfield/planetarylib.py
+  sgp4       replace  sgp4/omm.py
+  sgp4       replace  sgp4/omm.py

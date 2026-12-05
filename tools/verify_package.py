@@ -8,6 +8,7 @@ modules the USA support adds; NOTHING development-only (tests, parity, tools, .g
 fixtures or extracts, no file named like a pack index, nothing over 20 MB); the Canadian snapshot present and unchanged in size class.
 2.0.0: the bundled packages (_vendor/, VENDOR_MANIFEST.json) and their licences are present; NO binary of any kind; no token, private key,
 local home path or private/preview URL in any shipped text file.
+2.0.2: PATCHES.md shipped; every vendored file the build dropped (VENDOR_MANIFEST.json "patches") is absent, every changed one present.
 """
 import json
 import re
@@ -20,7 +21,8 @@ REQUIRED = ["velorona/__init__.py", "velorona/metadata.txt", "velorona/plugin.py
             "velorona/core/countries/canada.py", "velorona/core/countries/usa_fields.py", "velorona/core/record_source.py",
             "velorona/core/evidence_record.py", "velorona/core/validation.py", "velorona/core/engines/terrestrial.py",
             "velorona/core/batch.py", "velorona/core/processing/provider.py", "velorona/core/processing/terrain_batch.py",
-            "velorona/vendor_bootstrap.py", "velorona/THIRD_PARTY_LICENSES", "velorona/LICENSE-GPL-3.0.txt", "velorona/_vendor/VENDOR_MANIFEST.json", "velorona/_vendor/THIRD_PARTY_LICENSES"]
+            "velorona/vendor_bootstrap.py", "velorona/THIRD_PARTY_LICENSES", "velorona/LICENSE-GPL-3.0.txt", "velorona/_vendor/VENDOR_MANIFEST.json", "velorona/_vendor/THIRD_PARTY_LICENSES",
+            "velorona/PATCHES.md", "velorona/_vendor/PATCHES.md"]
 BINARY_SUFFIXES = (".so", ".pyd", ".dll", ".dylib", ".exe")
 ALLOWED_PRIVATE_LOOKING = {"velorona/_vendor/_fallback/certifi/cacert.pem"}      # public CA bundle (certifi), not a key
 SECRET_PATTERNS = [re.compile(p) for p in (r"ghp_[A-Za-z0-9]{20,}", r"github_pat_[A-Za-z0-9_]{20,}", r"gh[osu]_[A-Za-z0-9]{20,}", r"AKIA[0-9A-Z]{16}",
@@ -84,7 +86,11 @@ def main(path, expected=None):
             for lic in info["licence_files"]:
                 if f"velorona/_vendor/{lic}" not in names:
                     problems.append(f"bundled package {dist}: licence file {lic} missing")
-            notes.append(f"bundled: {dist} {info['version']} ({info['licence']}, {info['placement']})")
+            for patch in info.get("patches", []):           # 2.0.2: a dropped vendored file must not be in the ZIP; a changed one must be
+                shipped = f"{base}{patch['path']}" in names
+                if shipped != (patch["kind"] != "drop"):
+                    problems.append(f"bundled package {dist}: patched file {patch['path']} is {'shipped' if shipped else 'missing'}")
+            notes.append(f"bundled: {dist} {info['version']} ({info['licence']}, {info['placement']}, {len(info.get('patches', []))} patches)")
     meta = dict(line.split("=", 1) for line in z.read("velorona/metadata.txt").decode().splitlines() if "=" in line and not line.startswith(" "))
     version = meta.get("version", "").strip()
     notes.append(f"metadata.txt: name={meta.get('name')} version={version} qgisMinimumVersion={meta.get('qgisMinimumVersion')}")

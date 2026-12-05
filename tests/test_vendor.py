@@ -1,5 +1,6 @@
 """2.0.0 bundled dependencies: tools/vendor.lock, tools/vendor_deps.py and vendor_bootstrap.py. No network."""
 import hashlib
+import json
 import io
 import os
 import sys
@@ -137,3 +138,148 @@ def test_the_build_binary_scan_catches_suffixes_and_renamed_binaries(tmp_path):
         z.writestr("velorona/a.DLL", b"MZ..")
     found = build_plugin.binary_entries(str(path))
     assert len(found) == 3 and not any("ok.py" in f for f in found)
+
+
+# ------------------------------------------------------------------ 2.0.2: patches for the plugins.qgis.org Bandit scan
+
+DROPPED = [p for p in vendor_deps.PATCHES if p["kind"] == "drop"]
+needs_vendor = pytest.mark.skipif(not os.path.isdir(vendor_bootstrap.VENDOR), reason="needs _vendor/ (tools/vendor_deps.py)")
+
+
+def _module_name(path):
+    name = path[:-3].replace("/", ".")
+    return name[: -len(".__init__")] if name.endswith(".__init__") else name
+
+
+def test_a_patch_that_no_longer_matches_fails_the_build(tmp_path):
+    (tmp_path / "demo").mkdir()
+    (tmp_path / "demo" / "m.py").write_text("x = 1\n")
+    with pytest.raises(vendor_deps.VendorError, match="occurs 0 times"):
+        vendor_deps.apply_patches("demo", str(tmp_path), [dict(dist="demo", kind="replace", path="demo/m.py", old="assert y\n", new="", findings="", reason="")])
+    with pytest.raises(vendor_deps.VendorError, match="not found"):
+        vendor_deps.apply_patches("demo", str(tmp_path), [dict(dist="demo", kind="drop", path="demo/gone.py", findings="", reason="")])
+
+
+def test_patches_replace_exactly_once_and_drop_files(tmp_path):
+    (tmp_path / "demo").mkdir()
+    (tmp_path / "demo" / "m.py").write_text("def f(a):\n    assert a == 1\n    return a\n")
+    (tmp_path / "demo" / "tests.py").write_text("assert True\n")
+    done = vendor_deps.apply_patches("demo", str(tmp_path), [
+        dict(dist="demo", kind="drop", path="demo/tests.py", findings="B101", reason="r"),
+        dict(dist="demo", kind="replace", path="demo/m.py", old="    assert a == 1\n", new="    if not (a == 1):\n        raise ValueError(a)\n",
+             findings="B101", reason="r"),
+        dict(dist="other", kind="drop", path="other/x.py", findings="", reason="")])
+    assert [d["kind"] for d in done] == ["drop", "replace"] and not (tmp_path / "demo" / "tests.py").exists()
+    ns = {}
+    exec((tmp_path / "demo" / "m.py").read_text(), ns)  # nosec B102 - test of a patched fixture written above
+    assert ns["f"](1) == 1
+    with pytest.raises(ValueError):
+        ns["f"](2)
+
+
+def test_every_patch_is_recorded_in_patches_md_and_third_party_licenses():
+    patches_md = open(vendor_deps.PATCHES_FILE, encoding="utf-8").read()
+    licences = open(vendor_deps.LICENSES_FILE, encoding="utf-8").read()
+    for p in vendor_deps.PATCHES:
+        assert f"`{p['path']}`" in patches_md and p["path"] in licences
+
+
+@needs_vendor
+def test_the_vendored_copy_has_the_patches_applied_and_the_manifest_records_them():
+    for p in DROPPED:
+        assert not os.path.exists(os.path.join(vendor_bootstrap.VENDOR, p["path"])), p["path"]
+    for p in vendor_deps.PATCHES:
+        if p["kind"] == "replace":
+            assert p["new"] in open(os.path.join(vendor_bootstrap.VENDOR, p["path"]), encoding="utf-8").read(), p["path"]
+    manifest = vendor_bootstrap.manifest()
+    recorded = {(d, x["path"]) for d, info in manifest.items() for x in info.get("patches", [])}
+    assert recorded == {(p["dist"], p["path"]) for p in vendor_deps.PATCHES}
+    assert os.path.isfile(os.path.join(vendor_bootstrap.VENDOR, "PATCHES.md"))
+
+
+@needs_vendor
+def test_no_file_left_in_vendor_or_in_the_plugin_imports_a_dropped_module():
+    """Static proof that dropping is safe: no import statement anywhere in _vendor/ or in the plugin's own code names a dropped module."""
+    import ast
+    dropped = {_module_name(p["path"]) for p in DROPPED}
+    offenders = []
+    roots = [vendor_bootstrap.VENDOR] + [os.path.join(ROOT, d) for d in ("core", "ui", "widgets") if os.path.isdir(os.path.join(ROOT, d))]
+    files = [os.path.join(ROOT, f) for f in os.listdir(ROOT) if f.endswith(".py")]
+    for root in roots:
+        for dirpath, _, names in os.walk(root):
+            files += [os.path.join(dirpath, n) for n in names if n.endswith(".py")]
+    for path in files:
+        tree = ast.parse(open(path, encoding="utf-8").read(), path)
+        rel = os.path.relpath(path, vendor_bootstrap.VENDOR)
+        package = rel.split(os.sep)[0] if not rel.startswith("..") else ""
+        for node in ast.walk(tree):
+            names = []
+            if isinstance(node, ast.Import):
+                names = [a.name for a in node.names]
+            elif isinstance(node, ast.ImportFrom):
+                base = node.module or ""
+                if node.level:                              # relative import inside a vendored package
+                    base = package + ("." + base if base else "")
+                names = [base] + [f"{base}.{a.name}" for a in node.names]
+            offenders += [(path, n) for n in names if n in dropped]
+    assert not offenders, offenders
+
+
+@needs_vendor
+def test_every_module_velorona_uses_imports_from_the_patched_copy_without_the_dropped_ones():
+    """Runtime proof: import skyfield's public API, the ephemeris and SGP4 paths and Velorona's satellite modules from _vendor/ in a clean
+    interpreter; none of the dropped modules gets imported, and the patched OMM path still initializes a satellite from JSON."""
+    import subprocess
+    code = f"""
+import sys, json
+sys.path.insert(0, {vendor_bootstrap.VENDOR!r}); sys.path.insert(1, {ROOT!r})
+import skyfield.api, skyfield.jpllib, skyfield.sgp4lib, skyfield.planetarylib, jplephem.spk, jplephem.pck, jplephem.daf, sgp4.api, sgp4.omm, sgp4.exporter
+from sgp4.api import Satrec
+fields = dict(OBJECT_NAME='ISS (ZARYA)', OBJECT_ID='1998-067A', EPOCH='2020-02-12T12:09:20.495232', MEAN_MOTION='15.49175514',
+              ECCENTRICITY='.0004925', INCLINATION='51.6449', RA_OF_ASC_NODE='247.6463', ARG_OF_PERICENTER='247.1735', MEAN_ANOMALY='255.5755',
+              EPHEMERIS_TYPE='0', CLASSIFICATION_TYPE='U', NORAD_CAT_ID='25544', ELEMENT_SET_NO='999', REV_AT_EPOCH='21410', BSTAR='.40445E-4',
+              MEAN_MOTION_DOT='.00002024', MEAN_MOTION_DDOT='0')
+sat = Satrec(); sgp4.omm.initialize(sat, fields)
+e, r, v = sat.sgp4(2458891.5, 0.5)
+assert e == 0 and 6500 < sum(x * x for x in r) ** 0.5 < 7000
+try:
+    sgp4.omm.parse_xml(None)
+    raise SystemExit("parse_xml should be unavailable")
+except NotImplementedError:
+    pass
+print(json.dumps(sorted(m for m in sys.modules if m.split('.')[0] in ('jplephem', 'sgp4', 'skyfield'))))
+"""
+    out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, timeout=120)  # nosec B603 - fixed local interpreter
+    assert out.returncode == 0, out.stderr
+    loaded = set(json.loads(out.stdout.strip().splitlines()[-1]))
+    assert {"skyfield.api", "jplephem.spk", "sgp4.omm"} <= loaded
+    assert not loaded & {_module_name(p["path"]) for p in DROPPED}
+
+
+def test_log_info_falls_back_to_stderr_outside_qgis(capsys, monkeypatch):
+    monkeypatch.setitem(sys.modules, "qgis", None)               # "import qgis.core" fails as it does outside QGIS
+    vendor_bootstrap.log_info("hello")
+    assert "Velorona: hello" in capsys.readouterr().err
+
+
+def test_a_failing_source_report_is_logged_and_never_stops_plugin_load(monkeypatch):
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("velorona_init_under_test", os.path.join(ROOT, "__init__.py"))
+    plugin_init = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(plugin_init)
+    logged = []
+    fake = type("VB", (), {"log_sources": staticmethod(lambda: (_ for _ in ()).throw(RuntimeError("boom"))),
+                           "log_info": staticmethod(logged.append)})
+    plugin_init._log_sources(fake)                                # must not raise
+    assert logged and "RuntimeError: boom" in logged[0]
+
+
+def test_unreadable_versions_and_sgp4_are_logged_not_swallowed(monkeypatch):
+    logged = []
+    monkeypatch.setattr(vendor_bootstrap, "log_info", logged.append)
+    monkeypatch.setattr(vendor_bootstrap._metadata, "distributions", lambda path: (_ for _ in ()).throw(OSError("bad folder")))
+    assert vendor_bootstrap._system_version("demo", "no_such_module_x", "/nowhere/demo") == "unknown"
+    monkeypatch.setitem(sys.modules, "sgp4.api", None)
+    monkeypatch.setitem(sys.modules, "sgp4", None)
+    lines = vendor_bootstrap.report_lines([])
+    assert lines == [] and any("bad folder" in m for m in logged) and any("sgp4 implementation not determined" in m for m in logged)
