@@ -1,26 +1,42 @@
 # Changelog — Velorona for QGIS
 
 Canonical human-readable version history. (The plugin manager shows the shorter `changelog=` text in `metadata.txt`; this file is the detailed record.)
-Compare any two releases: https://github.com/AIDEdgeInc-Lab/velorona-qgis-plugin/compare/v2.0.0...v2.0.1
+Compare any two releases: https://github.com/AIDEdgeInc-Lab/velorona-qgis-plugin/compare/v2.0.0...v2.0.2
 
-## 2.0.1 — 2026-12-04 (compared with 2.0.0)
+## 2.0.2 — 2026-12-04 (compared with 2.0.0; includes 2.0.1)
 
-Why it matters: an antenna height you typed into your own layer was shown as Observed, which is evidence it never was. The batch can now take the same link_template.csv as Velorona Map and give the same answers.
+Why it matters: plugins.qgis.org blocked 2.0.1 because its security scan (Bandit, on every `.py` file in the ZIP, bundled libraries included) found 28 issues. 2.0.2 passes that scan with 0 findings. 2.0.1 was released on GitHub only and never published on plugins.qgis.org, so its changes are listed here too.
 
-### Fixed
+### Security scan (2.0.2)
+- **Bundled libraries.** After the sha256-verified wheels are unpacked, `tools/vendor_deps.py` removes the vendored files Velorona never imports and rewrites the few findings left in files it does use. Nothing is edited by hand, the wheels and their pinned hashes are unchanged, and every licence notice is kept. Each patch is listed in `PATCHES.md` and `THIRD_PARTY_LICENSES` and recorded in `_vendor/VENDOR_MANIFEST.json`:
+  - removed: `sgp4/tests.py`, `jplephem/test.py`, `jplephem/ascii.py`, `jplephem/excerpter.py`, `jplephem/commandline.py`, `jplephem/__main__.py` (test suites, the `python -m jplephem` tool and its ASCII reader; no runtime path imports them, checked statically and by import in `tests/test_vendor.py`);
+  - `jplephem/daf.py` and `skyfield/planetarylib.py`: one `assert` each became `if not (...): raise ValueError(...)` with the same condition;
+  - `sgp4/omm.py`: the XML reader (`parse_xml`, `xml.etree`) is removed; it raises `NotImplementedError`. Velorona reads OMM records as JSON through `omm.initialize`, which is unchanged.
+- **Velorona's own code.** The three `try/except/pass` blocks in start-up (`__init__.py`, `vendor_bootstrap.py`) now write the error to the QGIS log at Info level (`vendor_bootstrap.log_info`). Behaviour is unchanged: the plugin always loads.
+- **Local gate matches the site.** `tools/scan_zip.py` runs Bandit (1.9, the site's version) on the extracted release ZIP with the full test set, every severity and `--ignore-nosec`, and fails on any finding. flake8 with the site's options is printed for information. It runs in `tools/gate.sh` and in the CI security lane. `verify_package.py` checks that every dropped file is absent from the ZIP.
+
+### 2.0.1 changes (first released on GitHub as 2.0.1)
+
+Why they matter: an antenna height you typed into your own layer was shown as Observed, which is evidence it never was. The batch can now take the same link_template.csv as Velorona Map and give the same answers.
+
+#### Fixed
 - **Evidence label of antenna heights.** A height is Observed only when it comes from an ISED Fixed Service or FCC ULS licence record that carries it (the record states its `height_source`) and the value used is the record's own. Heights from a layer of your own (for example link_template.csv made into lines) are still used, but now typed **Assumed**: "User-provided (layer attribute 'site_a_height_m') -- not a sourced observation". Velorona Map uses the same rule. Before, the batch (Processing Toolbox) and single-link analysis labelled them Observed. `tests/test_height_provenance.py` locks the label for each source.
 
-### Added
+#### Added
 - **Batch from link_template.csv.** The Processing algorithm has a new input, "Or: a link_template.csv file". The file is Velorona Map's batch file, with the same columns, units and spec: `link_id, site_a_lat, site_a_lon, site_a_height_m, site_b_lat, site_b_lon, site_b_height_m, frequency_ghz`. Each row's own heights and frequency are used, typed Assumed ("User-provided (batch input file) -- not a sourced observation"), and its `link_id` is kept. The file is parsed by the shared library's parser (`aei_link_clearance.batch.parse_links_csv`) with the Map's row checks (finite numbers, coordinate range, Site A ≠ Site B, unique `link_id`). A rejected row is NO DATA with its source row and reason. The output has a new `source_row` column, and CSV rows become EPSG:4326 lines.
 - On a link layer of your own, a `link_id` column names the link when there is no `id`, and a `frequency_ghz` column gives each link its own frequency (Assumed) before the run-wide fallback.
 - `parity/csv_batch/csv_batch_parity.py` runs the Map's shipped parser and batch analyzer next to this batch on the Map's `link_template.csv` and `sample_links.csv`, plus `tests/fixtures/csv_batch/rejections.csv`, with the same deterministic terrain on both sides.
 
-### Changed
+#### Changed
 - **Licence statement.** Velorona's own code stays GPL-2.0-or-later (`LICENSE`). The plugin ZIP bundles Apache-2.0 libraries, which are GPL-3.0-compatible but not GPL-2.0-compatible, so the ZIP as a whole is GPL-3.0-or-later: `metadata.txt` `license=GPL-3.0-or-later`, the GNU GPL v3 text in `LICENSE-GPL-3.0.txt`, and `THIRD_PARTY_LICENSES` says the same. `verify_package.py` fails a ZIP where these disagree. The AEI libraries are not relicensed.
 - **Installer wording.** README and `about`: no extra Python setup on the Windows and macOS installers. The Windows standalone installer is built from OSGeo4W `qgis-full`, which includes `python3-pandas`; the macOS 4.2.2 bundle includes pandas. On Linux, or with an OSGeo4W network install of `qgis`, pandas is not included: install `python3-pandas`. The missing-pandas message says the same.
 
 ### Not changed
 - Calculations, thresholds, statuses, the bundled library versions (`tools/vendor.lock`), and the Canada and USA data.
+
+## 2.0.1 — 2026-12-04 (GitHub release only)
+
+Not published on plugins.qgis.org (blocked by its security scan). Its changes are listed under 2.0.2.
 
 ## 2.0.0 — 2026-12-04 (compared with 1.1.12)
 

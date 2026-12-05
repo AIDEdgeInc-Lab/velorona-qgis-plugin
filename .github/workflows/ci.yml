@@ -3,7 +3,7 @@
 # Required (blocking) lanes - no network, no QGIS needed, deterministic:
 #   unit      pytest on Python 3.12 / 3.13; only the two documented skips are tolerated (tools/check_skips.py)
 #   enums     Qt6 unscoped-enum / removed-idiom checker (the plugin targets QGIS 4 / Qt6 only)
-#   security  bandit, medium severity and above
+#   security  bandit, medium severity and above, on the source; then bandit (all severities) on the built ZIP, as plugins.qgis.org does
 #   package   tools/build_plugin.py (vendor + package.sh + binary scan + verify_package.py) on the exact zip that would be released
 #
 # Advisory lane (continue-on-error) until it has been green on main for 3 consecutive runs, then flip it to required:
@@ -79,8 +79,10 @@ jobs:
       - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
         with:
           python-version: "3.12"
-      - run: python -m pip install bandit
+      - run: python -m pip install "bandit~=1.9" "flake8~=7.3"
       - run: bandit -q -r . -ll --exclude ./tests,./tools,./parity,./dist
+      # 2.0.2: the plugins.qgis.org scan of the built ZIP (every .py incl. _vendor/, all severities; any finding fails)
+      - run: python tools/build_plugin.py && python tools/scan_zip.py
 
   package:
     name: Build and verify release zip

@@ -19,8 +19,8 @@ def classFactory(iface):
 def _log_sources(vendor_bootstrap):
     try:
         vendor_bootstrap.log_sources()
-    except Exception:  # noqa: BLE001 - the source report is diagnosis only and must never stop the plugin from loading
-        pass
+    except Exception as exc:  # noqa: BLE001 - the source report is diagnosis only and must never stop the plugin from loading
+        vendor_bootstrap.log_info(f"Library source report not written ({type(exc).__name__}: {exc}); the plugin loads normally")
 
 
 class _MissingDependenciesPlugin:
