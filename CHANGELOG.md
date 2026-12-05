@@ -3,6 +3,13 @@
 Canonical human-readable version history. (The plugin manager shows the shorter `changelog=` text in `metadata.txt`; this file is the detailed record.)
 Compare any two releases: https://github.com/AIDEdgeInc-Lab/velorona-qgis-plugin/compare/v2.0.2...v2.0.3
 
+## Unreleased (ships with the next release)
+
+### Changed
+- Code style only, no behaviour change: the single-letter variable `l` (flake8 E741, ambiguous name) is renamed in Velorona's own shipped code,
+  `core/local_dem.py` (`layer`) and `core/processing/terrain_batch.py` (`link`). The bundled libraries' style warnings are upstream code and are
+  left as they are.
+
 ## 2.0.3 — 2026-12-05 (compared with 2.0.2)
 
 Why it matters: QGIS on Linux and OSGeo4W network installs ship numpy but not pandas, and until 2.0.2 Velorona would not start there without
