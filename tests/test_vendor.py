@@ -122,7 +122,7 @@ def test_the_suite_runs_against_the_bundled_copies_and_pure_python_sgp4():
     rows = {r["dist"]: r for r in vendor_bootstrap.source_report()}
     for dist in ("aei-link-clearance", "aei-microwave-link-exposure", "aei-geo-features", "aei-history-contract", "skyfield", "jplephem", "sgp4"):
         assert rows[dist]["source"] == "vendored", rows[dist]
-    assert rows["numpy"]["source"] == "qgis" and rows["pandas"]["source"] == "qgis"
+    assert rows["numpy"]["source"] == "qgis" and "pandas" not in rows          # 2.0.3: pandas is not needed and not looked up
     assert sgp4.api.accelerated is False
     assert aei_link_clearance.__file__.startswith(vendor_bootstrap.VENDOR) and skyfield.__file__.startswith(vendor_bootstrap.VENDOR)
     assert any(line == "sgp4 implementation: pure Python" for line in vendor_bootstrap.report_lines())

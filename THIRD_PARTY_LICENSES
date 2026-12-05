@@ -10,14 +10,14 @@ _vendor/LICENSES/<package>-<version>/ and in each package's .dist-info folder. G
   package                        version      licence     wheel
   aei-link-clearance             0.4.0        Apache-2.0  aei_link_clearance-0.4.0-py3-none-any.whl
   aei-microwave-link-exposure    0.3.1        Apache-2.0  aei_microwave_link_exposure-0.3.1-py3-none-any.whl
-  aei-geo-features               0.1.5        Apache-2.0  aei_geo_features-0.1.5-py3-none-any.whl
+  aei-geo-features               0.1.6        Apache-2.0  aei_geo_features-0.1.6-py3-none-any.whl
   aei-history-contract           0.2.1        Apache-2.0  aei_history_contract-0.2.1-py3-none-any.whl
   skyfield                       1.55         MIT         skyfield-1.55-py3-none-any.whl
   jplephem                       2.24         MIT         jplephem-2.24-py3-none-any.whl
   sgp4                           2.27         MIT         sgp4-2.27-py3-none-any.whl
   certifi                        2026.11.20   MPL-2.0     certifi-2026.11.20-py3-none-any.whl
 
-Not bundled (provided by QGIS's own Python): numpy, pandas, requests and its dependencies.
+Not bundled (provided by QGIS's own Python): numpy, requests and its dependencies. pandas is not needed (since 2.0.3).
 
 Licence compatibility with GPL-2.0-or-later:
   - MIT (skyfield, jplephem, sgp4): permissive, compatible with GPL-2.0 and GPL-3.0.

@@ -2,7 +2,7 @@
 # Local release gate (no GitHub Actions needed). Runs the same blocking lanes as .github/workflows/ci.yml:
 #   unit tests + documented-skips check, Qt6 enum check, ruff (pyflakes-class errors), bandit (medium+, own source), package build + verify,
 #   the plugins.qgis.org scan of the BUILT ZIP (tools/scan_zip.py: Bandit on every .py incl. _vendor/, all severities, fails on any finding;
-#   flake8 printed for information),
+#   flake8 printed for information), the pandas-free load check of the built ZIP in QGIS's Python (tools/check_pandas_free_load.py, 2.0.3),
 #   and the Map/QGIS parity harness when its sibling Map checkout is present (otherwise reported as SKIPPED, never as passed).
 # Appends one line {date, repo, SHA, result} to ~/velorona-repos/_private/GATE_LOG.md (override with GATE_LOG=...).
 #
@@ -97,9 +97,16 @@ if "$PY" -m bandit --version >/dev/null 2>&1; then
     step security "$PY" -m bandit -q -r . -ll --exclude ./tests,./tools,./parity,./dist,./.git,./_vendor
 else echo "-- security: bandit not installed"; FAILED="$FAILED security(bandit-missing)"; fi
 step package package_check
+nopandas_check() {
+    RES="$QGIS_APP/Contents/Resources"
+    QGIS_PREFIX_PATH="$QGIS_APP/Contents/MacOS" DYLD_FRAMEWORK_PATH="$QGIS_APP/Contents/Frameworks" PROJ_DATA="$RES/qgis/proj" PROJ_LIB="$RES/qgis/proj" \
+    QT_QPA_PLATFORM=offscreen PYTHONNOUSERSITE=1 PYTHONPATH="$RES/python3.12:$RES/python3.12/lib-dynload:$RES/python3.12/site-packages" \
+    "$QGIS_APP/Contents/MacOS/python3.12" tools/check_pandas_free_load.py "dist/velorona-$VERSION.zip"
+}
 if "$PY" -m bandit --version >/dev/null 2>&1; then
     step zip-scan "$PY" tools/scan_zip.py "dist/velorona-$VERSION.zip"
 else echo "-- zip-scan: bandit not installed"; FAILED="$FAILED zip-scan(bandit-missing)"; fi
+if [ -x "$QGIS_APP/Contents/MacOS/python3.12" ]; then step no-pandas-load nopandas_check; else echo "-- no-pandas-load: SKIPPED (no QGIS at $QGIS_APP)"; SKIPPED="$SKIPPED no-pandas-load"; fi
 if [ -x "$QGIS_APP/Contents/MacOS/python3.12" ]; then step qgis-offline qgis_check; else echo "-- qgis-offline: SKIPPED (no QGIS at $QGIS_APP)"; SKIPPED="$SKIPPED qgis-offline"; fi
 
 MAP_REPO="${MAP_REPO:-$HOME/velorona-repos/aei-link-clearance}"

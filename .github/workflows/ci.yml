@@ -140,6 +140,11 @@ jobs:
       - name: Cross-component workflow (selection, navigation, provider outages), offline doubles
         run: |
           "$RUNNER_TEMP/venv/bin/python" velorona/tests/qgis_workflow_e2e.py
+      - name: Pandas-free load of the built ZIP in QGIS's own Python (2.0.3; the qgis/qgis image has no pandas)
+        run: |
+          python3 -c "import importlib.util as u; print('pandas in this QGIS image:', u.find_spec('pandas') is not None)"
+          command -v zip >/dev/null || { apt-get update -qq && apt-get install -y -qq zip >/dev/null; }   # the qgis/qgis image has no zip (tools/package.sh)
+          cd velorona && python3 tools/build_plugin.py && python3 tools/check_pandas_free_load.py "dist/velorona-$(sed -n 's/^version=//p' metadata.txt | tr -d '[:space:]').zip"
 
   ci-gate:
     name: ci-gate

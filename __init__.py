@@ -7,7 +7,7 @@ def classFactory(iface):
     try:
         from .plugin import VeloronaPlugin
     except ImportError as exc:
-        # Should not happen on a clean install (numpy/pandas missing from QGIS's Python, or a damaged plugin folder). Load a stub that
+        # Should not happen on a clean install (numpy missing from QGIS's Python, or a damaged plugin folder). Load a stub that
         # explains it instead of aborting QGIS's plugin loading with a traceback.
         _log_sources(vendor_bootstrap)
         return _MissingDependenciesPlugin(iface, exc)

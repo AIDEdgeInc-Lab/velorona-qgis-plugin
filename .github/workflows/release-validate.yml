@@ -96,15 +96,19 @@ jobs:
           mkdir -p "$VELORONA_TEST_PROFILE/python/plugins"
           python3 -c "import zipfile,glob; zipfile.ZipFile(glob.glob('rc/velorona-*.zip')[0]).extractall('$VELORONA_TEST_PROFILE/python/plugins')"
           find "$VELORONA_TEST_PROFILE/python/plugins/velorona" -maxdepth 1 | head
-      - name: Runtime next to the QGIS bindings (2.0.0 clean install -- NO aei libraries or skyfield are installed; they ship in the zip)
+      - name: Runtime next to the QGIS bindings (clean install -- NO aei libraries or skyfield are installed; they ship in the zip; NO pandas)
         run: |
           python3 -m venv --system-site-packages "$RUNNER_TEMP/venv"
-          # numpy/pandas come from QGIS (desktop installers include them). The qgis/qgis image may lack pandas, as a Linux distro QGIS can:
-          # install only that, and say so, so the job tests the bundled libraries and nothing else.
-          "$RUNNER_TEMP/venv/bin/python" -c "import pandas" 2>/dev/null || { echo "::notice::QGIS image has no pandas; installing pandas only"; "$RUNNER_TEMP/venv/bin/pip" install pandas; }
+          # 2.0.3: nothing is installed. numpy comes from QGIS; pandas is not needed, and this Linux clean install runs without it,
+          # as on a distribution QGIS or an OSGeo4W network install.
+          if "$RUNNER_TEMP/venv/bin/python" -c "import pandas" 2>/dev/null; then echo "::error::this QGIS image has pandas: the job must prove a pandas-free install"; exit 1; fi
+          echo "pandas: not installed (as intended)"
           for m in aei_link_clearance aei_mw_exposure aei_geo_features aei_history_contract skyfield sgp4 jplephem; do
             "$RUNNER_TEMP/venv/bin/python" -c "import importlib.util,sys; sys.exit(importlib.util.find_spec('$m') is not None)" || { echo "::error::$m is importable before the plugin: not a clean install"; exit 1; }
           done
+      - name: Pandas-free load of the release zip (no pandas import attempted while Velorona loads)
+        run: |
+          "$RUNNER_TEMP/venv/bin/python" src/tools/check_pandas_free_load.py rc/velorona-*.zip
       - name: Whole workflow from the installed copy
         # run_qgis_suite.py tolerates ONLY an abort at shutdown after a complete N/N pass (QGIS 4.0.3 exitQgis teardown),
         # with a visible warning; any failed or missing assertion still fails the job.

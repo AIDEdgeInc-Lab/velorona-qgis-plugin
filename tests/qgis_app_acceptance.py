@@ -33,6 +33,7 @@ import qgis.utils
 MODE = {"seed112": "seed"}.get(os.environ["VELORONA_ACCEPT_MODE"], os.environ["VELORONA_ACCEPT_MODE"])
 OUT = os.environ["VELORONA_ACCEPT_OUT"]
 ZIP = os.environ.get("VELORONA_ACCEPT_ZIP", "")
+NO_PANDAS = hasattr(sys, "_velorona_pandas_attempts")     # 2.0.3: tests/fixtures/no_pandas/sitecustomize.py is active (pandas blocked)
 LIBS = ["aei_link_clearance", "aei_mw_exposure", "aei_geo_features", "aei_history_contract", "skyfield", "sgp4", "jplephem"]
 os.makedirs(OUT, exist_ok=True)
 
@@ -296,6 +297,13 @@ def main():
         check("precondition: none of the aei libraries, skyfield, sgp4, jplephem importable before install", len(missing) == len(LIBS),
               REPORT["info"]["libraries_before"])
         check("precondition: no velorona plugin in the fresh profile", REPORT["info"]["installed_version_before"] is None)
+        if NO_PANDAS:
+            try:
+                import pandas  # noqa: F401
+                absent = False
+            except ModuleNotFoundError:
+                absent = True
+            check("precondition: pandas is NOT importable in QGIS's Python (blocked, as on Linux)", absent)
     trace("before install")
     if MODE in ("install", "seed", "upgrade"):
         n_log = len(REPORT["log"])
@@ -336,6 +344,13 @@ def main():
                   if m in ("aei_link_clearance", "aei_mw_exposure", "aei_geo_features", "skyfield", "sgp4", "jplephem")), REPORT["info"]["libraries_after"])
         trace("before analyses")
         run_all_analyses(plugin)
+        if NO_PANDAS:
+            plugin_root = os.path.realpath(plugin_dir())
+            attempts = list(getattr(sys, "_velorona_pandas_attempts", []))
+            REPORT["info"]["pandas_import_attempts"] = attempts
+            ours = [a for a in attempts if os.path.realpath(a.rsplit(":", 1)[0]).startswith(plugin_root)]
+            check("no pandas import attempted by Velorona or its bundled libraries (load, analyses, exports)", not ours, ours[:5] or attempts[:5])
+            check("pandas never loaded in this QGIS session", not any(m == "pandas" or m.startswith("pandas.") for m in sys.modules))
     elif MODE == "seed":
         sites, feats = sample_link(plugin)
         try:
