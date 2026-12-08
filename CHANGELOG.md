@@ -5,6 +5,10 @@ Compare any two releases: https://github.com/AIDEdgeInc-Lab/velorona-qgis-plugin
 
 ## Unreleased
 
+- Terrain is sampled about every 200 m (50 to 500 points); 50 points could miss an obstruction. Results can change.
+- Ground within 200 m of an antenna alone gives WATCH with "check near-site obstruction", not AT RISK or CRITICAL.
+- An FCC height of exactly 6.1 m is noted as a possible form default.
+- Basemap green areas are tinted again after CARTO renamed its style layers.
 - No terrain verdict on an assumed antenna height: the 30 m default is gone. The dialog asks for both heights when the record has none; a batch row without them is NO DATA.
 - US links use the FCC record antenna heights carried by USA pack builder 1.1.0.
 - A tower's height is shown as "Structure height" and is never used as an antenna height.

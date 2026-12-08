@@ -186,7 +186,7 @@ try:
         def json(self): return self.body
     feat = next(f for f in links.getFeatures() if f["authorization_number"] == "WAAA001-1")   # re-read: the reload above replaced all feature ids
     orig_get = requests.get
-    requests.get = lambda *a, **k: Resp({"elevation": [100.0] * 50})
+    requests.get = lambda url, params=None, **k: Resp({"elevation": [100.0] * len(params["latitude"].split(","))})
     try:
         entry = feature_to_entry(feat, "link")
         record_ghz = 11.245
@@ -361,9 +361,10 @@ try:
 
     class _R:
         def raise_for_status(self): pass
-        def json(self): return {"elevation": [100.0] * 50}
+        def __init__(self, url, params=None, **k): self.n = len(params["latitude"].split(","))
+        def json(self): return {"elevation": [100.0] * self.n}
     _orig = _rq.get
-    _rq.get = lambda *a, **k: _R()
+    _rq.get = _R
     try:
         params, ghz, note = terrestrial.build_link_params(one)
         res = terrestrial.analyze_link_record(one, (one["site_a"]["latitude"], one["site_a"]["longitude"]),

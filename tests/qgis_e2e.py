@@ -1720,9 +1720,9 @@ for _dark, _url, _label in (
     _target = _L.BASEMAP_VEGETATION_FILL_DARK if _dark else _L.BASEMAP_VEGETATION_FILL_LIGHT
     _seen_layers = set()
     for _st in _renderer.styles():
-        if _st.layerName() not in _L.BASEMAP_VEGETATION_LAYERS:
+        if not _L.is_vegetation_style(_st):
             continue
-        _seen_layers.add(_st.layerName())
+        _seen_layers.add("park" if _st.styleName().startswith("park") or _st.layerName() == "park" else "landcover")
         _sym = _st.symbol()
         _sl = _sym.symbolLayer(0)
         check(f"{_label}: {_st.layerName()} static fill matches the target colour",

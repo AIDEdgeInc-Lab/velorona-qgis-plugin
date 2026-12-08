@@ -166,6 +166,12 @@ def link_selection_symbol(dark: bool = True) -> QgsLineSymbol:
 # units of separation from their surroundings -- is the isolated, measured fix:
 # same filters, same zoom ranges, same CARTO data, only the fill made visible.
 BASEMAP_VEGETATION_LAYERS = ("landcover", "park")
+# CARTO's later schema (seen 2026-12) puts the same rules in the "landuse" source layer, told apart by their style id.
+BASEMAP_VEGETATION_STYLES = ("landcover", "park_national_park", "park_nature_reserve")
+
+
+def is_vegetation_style(style) -> bool:
+    return style.layerName() in BASEMAP_VEGETATION_LAYERS or (style.layerName() == "landuse" and style.styleName() in BASEMAP_VEGETATION_STYLES)
 BASEMAP_VEGETATION_FILL_DARK = QColor(24, 30, 24, 255)   # was (14,14,14) == land, 0 contrast
 BASEMAP_VEGETATION_FILL_LIGHT = QColor(197, 225, 178, 132)  # was alpha 51 (20%); now ~52%
 
@@ -203,7 +209,7 @@ def retint_basemap_vegetation(renderer, dark: bool) -> int:
     styles = renderer.styles()
     touched = 0
     for style in styles:
-        if style.layerName() not in BASEMAP_VEGETATION_LAYERS:
+        if not is_vegetation_style(style):
             continue
         symbol = style.symbol()
         if symbol is None:
