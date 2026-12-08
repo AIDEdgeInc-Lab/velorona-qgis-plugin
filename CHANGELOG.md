@@ -3,6 +3,12 @@
 Canonical human-readable version history. (The plugin manager shows the shorter `changelog=` text in `metadata.txt`; this file is the detailed record.)
 Compare any two releases: https://github.com/AIDEdgeInc-Lab/velorona-qgis-plugin/compare/v2.0.3...v2.0.4
 
+## Unreleased
+
+- No terrain verdict on an assumed antenna height: the 30 m default is gone. The dialog asks for both heights when the record has none; a batch row without them is NO DATA.
+- US links use the FCC record antenna heights carried by USA pack builder 1.1.0.
+- A tower's height is shown as "Structure height" and is never used as an antenna height.
+
 ## 2.0.4 — 2026-12-05 (compared with 2.0.3)
 
 Why it matters: plugins.qgis.org also runs flake8 on every `.py` file in the ZIP and lists what it finds on the version page. 2.0.3 had 21

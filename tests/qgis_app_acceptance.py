@@ -193,7 +193,7 @@ def run_all_analyses(plugin):
     check("sample link: two Fixed Service sites from the bundled snapshot", len(feats) == 2, [f.attribute(0) for f in feats])
     entries = [(sites, feats[0]), (sites, feats[1])]
     results = {}
-    for name, fn in (("path clearance", lambda: terrestrial.analyze(entries, terrestrial.build_params(entries))),
+    for name, fn in (("path clearance", lambda: terrestrial.analyze(entries, {**terrestrial.build_params(entries), "site_a_height_m": 30.0, "site_b_height_m": 30.0})),
                      ("weather exposure", lambda: run_weather(plugin, sites, feats))):
         try:
             res = fn()

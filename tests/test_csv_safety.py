@@ -150,7 +150,10 @@ def test_batch_csv_neutralises_identifier_and_error_text():
 
 def test_batch_csv_keeps_negative_numbers():
     fx = next(f for f in T.FIXTURES if f["id"] == "ca-clear")
-    text = B.batch_to_csv(T.run([T.to_link(fx)]))
+    link = T.to_link(fx)
+    link.attrs.setdefault("site_a_height_m", 30.0)
+    link.attrs.setdefault("site_b_height_m", 30.0)
+    text = B.batch_to_csv(T.run([link]))
     table = list(csv.reader(io.StringIO("\n".join(ln for ln in text.splitlines() if not ln.startswith("#")))))
     row = dict(zip(table[0], table[1]))
     assert float(row["available_clearance_m"]) < 0 or float(row["margin_m"]) < 0, "this fixture has a negative calculated value"

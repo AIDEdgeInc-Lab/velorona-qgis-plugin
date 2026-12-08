@@ -198,7 +198,7 @@ def test_record_heights_are_the_dialog_defaults():
     defaults, ghz, _ = TR.build_link_params(US_H)
     assert defaults["site_a_height_m"] == 32.5 and defaults["site_b_height_m"] == 45.0 and ghz == pytest.approx(11.245)
     plain, _, _ = TR.build_link_params(US)
-    assert plain["site_a_height_m"] == 30.0                      # no record height -> the engine default
+    assert plain["site_a_height_m"] is None                      # no record height -> nothing is pre-filled
 
 
 def test_record_height_unchanged_is_observed_with_the_records_source_text():

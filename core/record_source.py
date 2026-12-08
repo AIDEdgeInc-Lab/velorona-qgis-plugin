@@ -103,11 +103,11 @@ def height_origin(record_m: Optional[float], used_m: float, record_source: str =
 
     Same rule as the frequency (spec F.2: "antenna height Observed only if the record carries it, else Assumed"; F.1: overridden by the user it
     becomes Assumed). ``record_m`` is a height from a LICENCE record only (see is_licence_record). A height from the user's own data
-    (``user_m``, e.g. a layer column) is Assumed, user-provided. A record that carries no height leaves the engine default, which is Assumed."""
+    (``user_m``, e.g. a layer column) is Assumed, user-provided. A record that carries no height has no default: the user enters one."""
     if record_m is None:
         if user_m is not None and abs(float(used_m) - float(user_m)) <= SAME_GHZ_TOLERANCE:
             return "Assumed", user_provided_source(user_where or "your data")
-        return "Assumed", "User, via analysis dialog (default shown, user-confirmed)"
+        return "Assumed", "User-provided (entered by you in the analysis dialog)"
     if abs(float(used_m) - float(record_m)) <= SAME_GHZ_TOLERANCE:      # the tolerance is far below a centimetre in either unit
         return "Observed", record_source or "Record"
     return ("Assumed", f"User override via analysis dialog: the record's own value is {record_m:g} m ({record_source or 'record'}); "

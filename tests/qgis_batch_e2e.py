@@ -80,7 +80,7 @@ LINKS = [  # id, A (lat, lon), B (lat, lon), frequencies_mhz
 
 
 def make_layer(crs="EPSG:4326", links=LINKS, name="links"):
-    layer = QgsVectorLayer(f"LineString?crs={crs}&field=id:string&field=authorization_number:string&field=frequencies_mhz:string&field=source:string", name, "memory")
+    layer = QgsVectorLayer(f"LineString?crs={crs}&field=id:string&field=authorization_number:string&field=frequencies_mhz:string&field=source:string&field=site_a_height_m:double&field=site_b_height_m:double", name, "memory")
     transform = None
     if crs != "EPSG:4326":
         from qgis.core import QgsCoordinateTransform
@@ -92,7 +92,7 @@ def make_layer(crs="EPSG:4326", links=LINKS, name="links"):
             pa, pb = transform.transform(pa), transform.transform(pb)
         f = QgsFeature(layer.fields())
         f.setGeometry(QgsGeometry.fromPolylineXY([pa, pb]))
-        f.setAttributes([link_id, link_id, freq, "ISED Fixed Service record"])
+        f.setAttributes([link_id, link_id, freq, "ISED Fixed Service record", 30.0, 30.0])   # no height is assumed any more
         feats.append(f)
     layer.dataProvider().addFeatures(feats)
     QgsProject.instance().addMapLayer(layer)

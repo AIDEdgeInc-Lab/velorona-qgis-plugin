@@ -283,7 +283,7 @@ def nearest_site(lat, lon):
 entries = [(sites_layer, nearest_site(lat_a, lon_a)), (sites_layer, nearest_site(lat_b, lon_b))]
 
 try:
-    tparams = terrestrial.build_params(entries)
+    tparams = {**terrestrial.build_params(entries), "site_a_height_m": 30.0, "site_b_height_m": 30.0}   # entered: nothing is pre-filled
     tresult = terrestrial.analyze(entries, tparams)
     globals()['tresult'] = tresult
     check("terrestrial engine analyze() runs", tresult is not None, type(tresult).__name__)
@@ -1628,7 +1628,7 @@ for _mod, _name in ((terrestrial, "terrestrial"), (microwave_exposure, "microwav
         check(f"{_name}: {_p['key']}'s bound states where it comes from",
               len(_p.get("basis", "")) > 40)
         check(f"{_name}: {_p['key']}'s default sits inside its own envelope",
-              _p["min"] <= _p["default"] <= _p["max"], f"{_p['default']}")
+              _p["default"] is None or _p["min"] <= _p["default"] <= _p["max"], f"{_p['default']}")   # None: nothing is assumed
 
 check("the microwave frequency bound is the rain model's own tabulated range",
       (microwave_exposure.PARAM_SPEC[0]["min"], microwave_exposure.PARAM_SPEC[0]["max"])

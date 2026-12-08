@@ -69,7 +69,7 @@ COLUMNS = {
     ],
     layer_helpers.SOURCE_TOWERS: [
         ("Name", "name"), ("Type", "feature_type"), ("Record ID", "record_id"),
-        ("Height AGL (m)", "height_above_ground_m"), ("Call sign", "radio_call_sign"),
+        ("Structure height (m)", "height_above_ground_m"), ("Call sign", "radio_call_sign"),
         ("Purpose", "purpose"), ("Latitude", _GEOM_LAT), ("Longitude", _GEOM_LON),
         ("Source", "source"),
     ],

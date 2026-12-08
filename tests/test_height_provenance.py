@@ -26,6 +26,7 @@ if "qgis" not in sys.modules:                      # same stub as test_frequency
 from core import batch as B  # noqa: E402
 from core import record_source as RS  # noqa: E402
 from core.engines import terrestrial as TR  # noqa: E402
+from core.validation import NoDataError  # noqa: E402
 
 A, Bpt = (43.29, -79.88), (43.42, -79.88)
 ISED_HEIGHT_SOURCE = "ISED Fixed Service record -- ISED SMS Authorization extract column 29; licensee-submitted record value, not a field measurement"
@@ -83,11 +84,15 @@ def test_a_licence_source_without_a_stated_height_source_is_not_observed():
     assert a[0] == b[0] == "Assumed" and "User-provided" in a[1]
 
 
-def test_a_licence_record_without_heights_uses_the_default_typed_assumed():
-    res = run(dict(ISED))
+def test_a_licence_record_without_heights_gives_no_verdict():
+    with pytest.raises(NoDataError, match="Antenna height needed at Site A"):
+        run(dict(ISED))
+
+
+def test_heights_the_user_enters_for_a_record_without_them_are_assumed():
+    res = run(dict(ISED), site_a_height_m=30.0, site_b_height_m=30.0)
     a, b = labels(res)
-    assert (res.site_a_height_m, res.site_b_height_m) == (30.0, 30.0)
-    assert a == b == ("Assumed", "User, via analysis dialog (default shown, user-confirmed)")
+    assert a == b == ("Assumed", "User-provided (entered by you in the analysis dialog)")
 
 
 def test_a_record_height_overridden_by_the_user_is_assumed_and_names_the_record_value():
@@ -96,13 +101,13 @@ def test_a_record_height_overridden_by_the_user_is_assumed_and_names_the_record_
 
 
 def test_frequency_ghz_on_a_users_layer_is_used_per_link_and_assumed():
-    res = run({**USER_LAYER, "frequency_ghz": 2.0})
+    res = run({**USER_LAYER, "frequency_ghz": 2.0}, site_a_height_m=30.0, site_b_height_m=30.0)
     assert res.result.frequency_ghz == 2.0
     assert res.frequency_origin == ("Assumed", "User-provided (layer attribute 'frequency_ghz') -- not a sourced observation")
 
 
 def test_a_licence_record_uses_its_published_frequency_not_a_frequency_ghz_column():
-    res = run({**ISED, "frequency_ghz": 2.0})
+    res = run({**ISED, "frequency_ghz": 2.0}, site_a_height_m=30.0, site_b_height_m=30.0)
     assert res.result.frequency_ghz == pytest.approx(6.404) and res.frequency_origin[0] == "Observed"
 
 

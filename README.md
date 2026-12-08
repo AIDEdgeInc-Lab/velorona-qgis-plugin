@@ -73,7 +73,7 @@ Three, all reused unmodified:
 
 **Processing Toolbox ▸ Velorona ▸ Terrain clearance for many Fixed Service links**, or **Plugins ▸ Velorona ▸ Analyze: Terrain Clearance for Many Links (batch)**.
 
-- Runs the Terrestrial Path Clearance above for every link of a line layer, or only its selected links, and writes **one row per link** with its status and reason. Each row is the same calculation as analysing that link on its own with the dialog's pre-filled values: the record's highest published frequency (Observed) and its antenna heights where the record carries them (Observed), otherwise 30 m (Assumed).
+- Runs the Terrestrial Path Clearance above for every link of a line layer, or only its selected links, and writes **one row per link** with its status and reason. Each row is the same calculation as analysing that link on its own with the dialog's pre-filled values: the record's highest published frequency (Observed) and its antenna heights where the record carries them (Observed), otherwise the row is NO DATA until a height is given.
 - **Statuses per link:** CLEAR, WATCH, AT RISK, CRITICAL (the terrain result), **NO DATA** (a required input is missing or invalid, or elevation could not be retrieved — the reason is in the table, nothing is guessed), **ERROR** (an unexpected failure for that link) and **NOT RUN** (not attempted: over the limit, or the run was cancelled). One failing link never stops the others, and the input layer is never changed.
 - **Runs in the background** through QGIS's Processing framework, with progress and **Cancel**. Cancelling stops after the link in progress; links not reached are listed as NOT RUN, none are dropped.
 - **Limits:** up to 100 links per run by default (1,000 at most; a larger input is refused up front), terrain clearance only (no weather or satellite batch). Each link makes one elevation request; the elevation service rate-limits requests made close together — a rate-limited link is reported as NO DATA (transient, "try again"), never as a result — so use the **pause between links** (0–30 s; several seconds for more than a handful of links). A record without a published frequency is NO DATA unless you give a **fallback frequency** (then typed Assumed). On a layer of your own, a `link_id` column names each link and a `frequency_ghz` column gives it its own frequency; its heights and frequency are your data and are typed Assumed, never Observed.
@@ -86,8 +86,8 @@ Every result has a status: **CLEAR, WATCH, AT RISK, CRITICAL or NO DATA**. NO DA
 coordinates, identical endpoints, no elevation, an unusable weather interval, a frequency outside the rain model's 1–100 GHz range, an antenna
 height outside 0.1–1000 m): the reason is shown and no status is guessed. A data-pack problem (missing, corrupt, wrong version, unreachable) is
 reported as a pack problem, never as a link's NO DATA. Each input is typed **Observed** (a named source reports it), **Model-derived**,
-**Calculated**, **Inferred** or **Assumed** (a default, or anything you typed or changed — never Observed). The 30 m antenna height is an
-assumption unless the record carries a height. WATCH for terrain is a clearance ratio below 1.3, a provisional threshold that is neither
+**Calculated**, **Inferred** or **Assumed** (a default, or anything you typed or changed — never Observed). No antenna height is assumed: without a record
+height you enter one (Assumed), or there is no verdict. WATCH for terrain is a clearance ratio below 1.3, a provisional threshold that is neither
 physics-validated nor operator-validated.
 
 ## Records (the Velorona dock)

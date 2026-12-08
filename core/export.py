@@ -297,13 +297,13 @@ def result_to_xlsx(result) -> bytes:
 
 def _terrain_height_row(result, which, label, height_m, from_feature) -> list:
     """Antenna height typed by its origin: the record's own value (Observed, with the record's source text), a feature attribute (Observed), or
-    the dialog default/user value (Assumed)."""
+    the user's value (Assumed)."""
     origins = getattr(result, "height_origins", None)
     if origins:
         kind, source = origins[which]
         return _evidence_row(label, kind, source, observation_input=f"{_exact(height_m)} m")
     return _evidence_row(label, "Observed" if from_feature else "Assumed",
-                         "Feature attribute" if from_feature else "User, via analysis dialog (default shown, user-confirmed)",
+                         "Feature attribute" if from_feature else "User-provided (entered by you in the analysis dialog)",
                          observation_input=f"{_exact(height_m)} m")
 
 

@@ -25,12 +25,12 @@ from ..features import feature_attr, feature_id_name, feature_to_latlon
 # rather than presenting an engineering judgment as derived.
 PARAM_SPEC = [
     {"key": "site_a_height_m", "label": "Site A antenna height", "type": "float",
-     "default": 30.0, "suffix": " m", "min": 0.1, "max": 1000.0,
+     "default": None, "suffix": " m", "min": 0.1, "max": 1000.0,
      "basis": "Conservative engineering limit, not a derived bound: no library or "
               "standard constrains antenna height. 1000 m clears the CN Tower (553 m) "
               "and the tallest guyed mast (~628 m) with margin."},
     {"key": "site_b_height_m", "label": "Site B antenna height", "type": "float",
-     "default": 30.0, "suffix": " m", "min": 0.1, "max": 1000.0,
+     "default": None, "suffix": " m", "min": 0.1, "max": 1000.0,
      "basis": "Conservative engineering limit, not a derived bound: no library or "
               "standard constrains antenna height. 1000 m clears the CN Tower (553 m) "
               "and the tallest guyed mast (~628 m) with margin."},
@@ -68,18 +68,9 @@ class TerrestrialAnalysisResult:
 
 
 def build_params(entries) -> dict:
-    """Pre-fills defaults from feature attributes when the layer already
-    carries them (e.g. towers' height_above_ground_m), same convention as
-    M1's extract_link_defaults()."""
-    (layer_a, feat_a), (layer_b, feat_b) = entries
-    defaults = {p["key"]: p["default"] for p in PARAM_SPEC}
-    height_a = feature_attr(feat_a, "height_above_ground_m")
-    height_b = feature_attr(feat_b, "height_above_ground_m")
-    if height_a is not None:
-        defaults["site_a_height_m"] = float(height_a)
-    if height_b is not None:
-        defaults["site_b_height_m"] = float(height_b)
-    return defaults
+    """Dialog values for two free sites. No antenna height is pre-filled: nothing on a selected site is an antenna height (a tower's
+    height_above_ground_m is the height of the structure), so the user enters both."""
+    return {p["key"]: p["default"] for p in PARAM_SPEC}
 
 
 def analyze_endpoints(lat_a, lon_a, lat_b, lon_b, params: dict, link_id: str, elevation_provider=None) -> LinkClearanceResult:
@@ -123,8 +114,7 @@ def prepare(entries) -> dict:
     id_b, name_b = feature_id_name(feat_b, "Selected site B")
     return {"a": (lat_a, lon_a), "b": (lat_b, lon_b), "id_a": id_a, "id_b": id_b, "name_a": name_a, "name_b": name_b,
             "source_a": feature_attr(feat_a, "source", "Selected QGIS feature"), "source_b": feature_attr(feat_b, "source", "Selected QGIS feature"),
-            "height_from_feature_a": feature_attr(feat_a, "height_above_ground_m") is not None,
-            "height_from_feature_b": feature_attr(feat_b, "height_above_ground_m") is not None}
+            "height_from_feature_a": False, "height_from_feature_b": False}
 
 
 def analyze_prepared(prep: dict, params: dict, elevation_provider=None) -> TerrestrialAnalysisResult:
@@ -178,7 +168,7 @@ def build_link_params(link_attrs: dict) -> Tuple[dict, Optional[float], str]:
     """Dialog defaults for a terrain analysis started from ONE selected link record: (defaults, record_ghz, record_note).
 
     The frequency is the highest published on the record (the same rule as the Velorona Map). Antenna heights come from the record when it
-    carries them (extract), otherwise keep the 30 m default and are typed Assumed."""
+    carries them (extract), otherwise they stay empty and no verdict is given until the user enters them."""
     defaults = {p["key"]: p["default"] for p in PARAM_SPEC}
     record_ghz, note = frequency_ghz_from_record(link_attrs.get("frequencies_mhz"))
     if record_ghz is not None:

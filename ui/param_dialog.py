@@ -53,7 +53,12 @@ class ParamDialog(QDialog):
                 widget.setRange(low - 1.0 if low > 1.0 else 0.0, high + 1.0)
                 if p.get("suffix"):
                     widget.setSuffix(p["suffix"])
-                widget.setValue(float(defaults.get(p["key"], p["default"])))
+                start = defaults.get(p["key"], p["default"])
+                if start is None:       # no known value: shown as needed, never a number the user did not give
+                    widget.setSpecialValueText("height needed")
+                    widget.setValue(widget.minimum())
+                else:
+                    widget.setValue(float(start))
                 widget.valueChanged.connect(lambda _v, key=p["key"]: self._edited.add(key))
             elif p["type"] == "choice":
                 widget = QComboBox(self)
@@ -101,10 +106,13 @@ class ParamDialog(QDialog):
             return None
         return self._elevation_combo.currentData()
 
-    def _float_value(self, p) -> float:
+    def _float_value(self, p):
         key = p["key"]
+        widget = self._widgets[key]
+        if self._defaults.get(key, p["default"]) is None and (key not in self._edited or widget.value() == widget.minimum()):
+            return None
         if key in self._edited or key not in self._defaults:
-            return self._widgets[key].value()
+            return widget.value()
         return float(self._defaults[key])
 
     def out_of_range(self) -> list:
@@ -118,6 +126,9 @@ class ParamDialog(QDialog):
             if low is None and high is None:
                 continue
             value = self._float_value(p)
+            if value is None:
+                bad.append((p["label"], value, low, high, p.get("basis", "")))
+                continue
             if (low is not None and value < low) or (high is not None and value > high):
                 bad.append((p["label"], value, low, high, p.get("basis", "")))
         return bad
@@ -132,6 +143,7 @@ class ParamDialog(QDialog):
             self.accept()
             return
         details = "\n\n".join(
+            f"{label}: needed. Enter a value from {low:g} to {high:g}; none is assumed." if value is None else
             f"{label}: {value:g} is outside {low:g} to {high:g}.\n{basis}"
             for label, value, low, high, basis in bad)
         QMessageBox.warning(self, "Velorona -- value out of range",

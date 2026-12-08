@@ -92,10 +92,11 @@ def _range_reason(value, bounds, label, unit):
 def terrain_input_reasons(lat_a, lon_a, lat_b, lon_b, height_a, height_b, frequency_ghz) -> list:
     reasons = path_reasons(lat_a, lon_a, lat_b, lon_b)
     for site, value in (("A", height_a), ("B", height_b)):
-        if not is_finite_number(value) or not (HEIGHT_M[0] <= value <= HEIGHT_M[1]):
-            shown = f"{value:g} m" if is_finite_number(value) else "no value"
-            # The Map's wording (registry E-TERRAIN-HEIGHT-RANGE): the height is refused, never clamped or replaced by a default.
-            reasons.append(f"record antenna height at Site {site} ({shown}) is outside {HEIGHT_M[0]:g}-{HEIGHT_M[1]:g} m (R5); "
+        if value is None:
+            reasons.append(f"Antenna height needed at Site {site}: no usable height is known. No verdict is given on an assumed height")
+        elif not is_finite_number(value) or not (HEIGHT_M[0] <= value <= HEIGHT_M[1]):
+            shown = f"{value:g} m" if is_finite_number(value) else "not a number"
+            reasons.append(f"Antenna height needed at Site {site}: the value given ({shown}) is outside {HEIGHT_M[0]:g}-{HEIGHT_M[1]:g} m (R5); "
                            "it is not clamped and not replaced by a default")
     r = _range_reason(frequency_ghz, TERRAIN_FREQ_GHZ, "frequency", "GHz")
     if r:

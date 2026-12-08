@@ -67,7 +67,7 @@ FIXED_LINK_FIELDS = [
     ("id", QVariant.String), ("source", QVariant.String), ("authorization_number", QVariant.String),
     ("licensee", QVariant.String), ("in_service_date", QVariant.String),
     ("frequencies_mhz", QVariant.String), ("coverage", QVariant.String),
-    # Record antenna heights (snapshot schema /1.1, ISED column 29); empty when the record has none (the 30 m default then applies, Assumed).
+    # Record antenna heights (snapshot schema /1.1, ISED column 29); empty when the record has none (no verdict until the user enters one).
     ("site_a_height_m", QVariant.Double), ("site_b_height_m", QVariant.Double), ("height_source", QVariant.String),
 ]
 

@@ -166,7 +166,7 @@ dlg = ParamDialog(iface.mainWindow(), "probe", terrestrial.PARAM_SPEC,
 check("parameter dialog constructs (Qt6)", dlg is not None)
 dlg.deleteLater()
 
-tres = terrestrial.analyze(entries, terrestrial.build_params(entries))
+tres = terrestrial.analyze(entries, {**terrestrial.build_params(entries), "site_a_height_m": 30.0, "site_b_height_m": 30.0})
 check("Terrestrial Path Clearance runs", tres is not None, type(tres).__name__)
 plugin._update_terrain_layer(tres)
 plugin.dock.show_result(tres)

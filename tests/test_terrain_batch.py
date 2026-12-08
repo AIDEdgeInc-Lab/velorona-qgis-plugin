@@ -49,8 +49,8 @@ def link_attrs(fx):
     if us:
         rec["country"] = "US"
     for key, site in (("site_a_height_m", fx["link"]["site_a"]), ("site_b_height_m", fx["link"]["site_b"])):
+        rec[key] = site["height_m"]              # nothing is pre-filled any more: a height that is not the record's is the user's
         if site.get("height_origin") == "Observed":
-            rec[key] = site["height_m"]
             rec["height_source"] = site.get("height_source", "")
     return rec
 

@@ -25,7 +25,7 @@ A `.json` source (an older regional-extract file, set through the environment va
 
 ## What is analysed, and what is assumed
 * **Frequency** — highest of the record's frequencies, in MHz ÷ 1000 → GHz. Observed while unchanged; Assumed once you change it.
-* **Antenna heights** — 30 m, **Assumed**. The FCC field "Height to Center RAAT" exists in the raw record, but the FCC's field documentation states neither its unit nor its reference (and does not define "RAAT"), so by the shared heights contract it is not used in any decision (Map `parity/contract/HEIGHTS_CONTRACT.md` section 2). A height you enter is Assumed.
+* **Antenna heights** — the FCC "Height to Center RAAT" value from USA pack builder 1.1.0, **Observed**, licensee-reported. The FCC definitions state neither unit nor reference; metres above ground is inferred from the data, and the source text says so (Map `parity/contract/HEIGHTS_CONTRACT.md` section 2). Without a record height you enter one (Assumed); none is assumed.
 * **Polarization, fade margin** — Assumed (not published by the FCC).
 * **Weather** — Open-Meteo model values. The ECCC station/radar cross-check covers Canada only; for US links it reports "Not determined". A highest frequency below 1 GHz is outside the rain model's range: **weather NO DATA** (13,079 of 250,874 links, 5.21 %); terrain is still decided.
 * **Terrain** — Open-Meteo elevation (Copernicus GLO-90, a 90 m surface model). A rate-limited or failed lookup is reported as unavailable elevation (NO DATA with the reason), never as a status.

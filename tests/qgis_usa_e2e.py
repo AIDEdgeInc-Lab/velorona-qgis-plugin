@@ -211,7 +211,7 @@ try:
                 self._d = defaults
 
             def exec(self): return ParamDialog.DialogCode.Accepted
-            def values(self): return dict(self._d)
+            def values(self): return {k: (30.0 if v is None else v) for k, v in self._d.items()}   # the user types missing heights
             def elevation_layer(self): return None
         plugin_module.ParamDialog = StubDialog
         links.selectByIds([feat.id()])

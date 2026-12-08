@@ -394,7 +394,7 @@ def _render_site_feature(entry) -> str:
         _field_row_checked(d, "frequencies_mhz", "Frequencies (MHz)") + _field_row_checked(d, "purpose", "Purpose")
         + _field_row_checked(d, "service_bands", "Service band(s)")
         + _field_row_checked(d, "channel_count", "Channel count at this site")
-        + _field_row_checked(d, "height_above_ground_m", "Height above ground (m)")
+        + _field_row_checked(d, "height_above_ground_m", "Structure height (m)")
     )
     location = (
         _field_row_checked(d, "province", "Province")
@@ -529,8 +529,8 @@ def _render_terrestrial(result) -> str:
                     "obstructed": theme.OBSTRUCTED}[r.los_status]
     badge = f"<b style='color:{status_color}'>{_esc((r.near_threshold and 'NEAR THRESHOLD') or r.los_status.upper())}</b>"
 
-    height_a_note = "from feature attribute" if result.site_a_height_from_feature else "default shown in dialog, user-confirmed"
-    height_b_note = "from feature attribute" if result.site_b_height_from_feature else "default shown in dialog, user-confirmed"
+    height_a_note = "from feature attribute" if result.site_a_height_from_feature else "entered by you in the analysis dialog"
+    height_b_note = "from feature attribute" if result.site_b_height_from_feature else "entered by you in the analysis dialog"
     source_note = (
         f"<p class='src'>Site A: {_esc(result.site_a_source)}. Site B: {_esc(result.site_b_source)}. "
         f"Height A: {exact(result.site_a_height_m)} m ({height_a_note}). "

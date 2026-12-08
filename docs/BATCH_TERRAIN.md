@@ -5,7 +5,7 @@ It runs the existing single-link Terrestrial Path Clearance for every link of a 
 
 ## What a row is
 Each row is **the same calculation** as selecting that link and running Analyze: Terrestrial Path Clearance with the dialog's pre-filled values accepted: the record's own highest published
-frequency (typed Observed), the record's own antenna heights where the record carries them (Observed; Canada), otherwise 30 m (Assumed). `core/batch.py` calls
+frequency (typed Observed), the record's own antenna heights where the record carries them (Observed; Canada, and USA with pack builder 1.1.0), otherwise the row is NO DATA (no height is assumed). `core/batch.py` calls
 `terrestrial.build_link_params` and `terrestrial.analyze_link_record` -- there is no second calculation. Batch-only fields: `batch_index`, `source_fid`, and the statuses of links that were not attempted.
 
 ## Statuses (every row has one, with a reason)

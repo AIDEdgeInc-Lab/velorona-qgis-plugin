@@ -320,6 +320,8 @@ class UsaPackProvider:
         links_by_id: Dict[str, dict] = {}
         meta = index.attribution
         input_sha = index.data["source"].get("input_zip_sha256")
+        heights = index.data.get("heights") or {}
+        height_field = "; ".join(str(heights[k]) for k in ("field", "nature") if heights.get(k)) if heights.get("field") else None
         for key in keys:
             tile, fetched = self._tile(key)
             result.tiles_fetched += 1 if fetched else 0
@@ -355,6 +357,9 @@ class UsaPackProvider:
                     "flags": ", ".join(lk["q"]) if isinstance(lk.get("q"), list) else lk.get("q"),
                     "attribution": meta.attribution_text, "pack_generated": meta.pack_generated,
                     "source_file_updated": meta.source_file_updated, "pack_input_sha256": input_sha,
+                    # Pack builder >= 1.1.0: FCC record antenna heights (ha/hb). Older packs carry none and nothing is filled in.
+                    "site_a_height_m": lk.get("ha") if height_field else None, "site_b_height_m": lk.get("hb") if height_field else None,
+                    "height_source": height_field if height_field and (lk.get("ha") is not None or lk.get("hb") is not None) else None,
                 }
                 for site in (a, b):
                     site_freqs[site["id"]].update(lk["f"])
