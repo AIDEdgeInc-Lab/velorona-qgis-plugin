@@ -39,7 +39,7 @@ ALL_STATUSES = (CLEAR, WATCH, AT_RISK, CRITICAL, NO_DATA, STATUS_ERROR, STATUS_N
 
 DEFAULT_MAX_LINKS = 100
 HARD_MAX_LINKS = 1000
-# Each link makes one Open-Meteo elevation request (50 points). The provider rate-limits (HTTP 429 after a few thousand points in a short time -- seen in the
+# Each link requests 50 to 500 elevation points (about one every 200 m), up to 100 per request. The provider rate-limits (HTTP 429 after a few thousand points in a short time -- seen in the
 # Map's parity work); a limit keeps one run well inside that. Raise it deliberately, or pass pause_s.
 
 

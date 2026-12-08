@@ -11,7 +11,7 @@ from aei_link_clearance import LinkClearanceResult, analyze_link, explain
 import aei_link_clearance as _library
 from aei_link_clearance import terrain as _library_terrain
 
-from .. import elevation_source
+from .. import elevation_source, terrain_rules
 from ..provider_retry import classify
 from ..record_source import (frequency_ghz_from_record, frequency_origin, height_origin, is_licence_record, record_labels)
 from ..validation import NoDataError, require_corrected_clearance, require_elevation_seam, terrain_input_reasons
@@ -93,8 +93,10 @@ def analyze_endpoints(lat_a, lon_a, lat_b, lon_b, params: dict, link_id: str, el
         site_b_lat=lat_b, site_b_lon=lon_b, site_b_height_m=params["site_b_height_m"],
         frequency_ghz=params["frequency_ghz"],
     )
+    # params["n_samples"]: only for callers that supply a fixed profile (the parity harness); the dialog and batch never set it.
+    inputs["n_samples"] = params.get("n_samples") or terrain_rules.sample_count(_library_terrain.haversine_distance(lat_a, lon_a, lat_b, lon_b))
     try:
-        return analyze_link(**inputs, elevation_provider=elevation_provider or elevation_source.online_provider())
+        return terrain_rules.apply_near_site_rule(analyze_link(**inputs, elevation_provider=elevation_provider or elevation_source.online_provider()))
     except ElevationDataError as exc:
         known = elevation_source.failure_reason(exc)
         if known is None:                       # bad data from the service (null/NaN/wrong count): deterministic, not transient

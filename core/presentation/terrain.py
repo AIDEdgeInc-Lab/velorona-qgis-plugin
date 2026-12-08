@@ -24,6 +24,7 @@ from __future__ import annotations
 import math
 from .. import elevation_source
 from .model import link_title, AT_RISK, CLEAR, CRITICAL, NO_DATA, NOT_DETERMINED, WATCH, Brief, Fact, exact, fmt, signed
+from ..terrain_rules import near_site_text
 
 # Mirrors of library constants, kept in sync by tests/test_presentation_terrain.py
 # so this module stays importable without the aei_* packages (QGIS-free tests).
@@ -68,6 +69,8 @@ def terrain_status(r) -> tuple:
     if r.los_status == "marginal":
         return (AT_RISK, f"Clearance is {fmt(-margin)} m below the required minimum at the tightest point.",
                 "Terrain is closer to the path than recommended.")
+    if near_site_text(r):       # never red from near-antenna points alone
+        return (WATCH, near_site_text(r), "Check for an obstruction next to the antenna.")
     if r.clearance_ratio < COMFORTABLE_MARGIN_RATIO:
         return (WATCH, "Clearance is above the minimum, but the margin is small.",
                 "Terrain clears the path, with little room to spare.")

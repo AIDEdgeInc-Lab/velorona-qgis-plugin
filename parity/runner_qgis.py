@@ -101,7 +101,7 @@ def terrain_stage(fx):
     rq.get = fake_get          # the library's own get_elevations() runs; only the HTTP edge is replaced
     try:
         try:
-            params = {"site_a_height_m": a["height_m"], "site_b_height_m": b["height_m"], "frequency_ghz": L["frequency_ghz"]}
+            params = {"site_a_height_m": a["height_m"], "site_b_height_m": b["height_m"], "frequency_ghz": L["frequency_ghz"], "n_samples": 50}
             # The Fixed Service link flow: terrain started from the selected LINK RECORD (plugin.py run_terrestrial), which is what the Map's
             # terrestrialAnalyze does for one selected link. The record's published frequencies reach the engine, so the frequency's origin
             # (record vs user override) is decided by the engine, not asserted here.

@@ -24,7 +24,8 @@
    "what_to_do": "Analyse again. If it repeats, the service is having trouble; try later.",
    "recheck": "Run Analyze again on the same link.",
    "source": [
-    "elevation.js:22"
+    "elevation.js:21",
+    "elevation.js:23"
    ],
    "match": "unexpected number of values \\(T1\\)"
   },
@@ -37,8 +38,8 @@
    "what_to_do": "Analyse again. A path over open water or outside the elevation dataset can stay empty; use a survey for that link.",
    "recheck": "Run Analyze again.",
    "source": [
-    "elevation.js:26",
-    "linkmath.js:57"
+    "elevation.js:27",
+    "linkmath.js:60"
    ],
    "match": "non-numeric value \\(R5\\)|elevation is null, NaN or non-numeric"
   },
@@ -51,7 +52,7 @@
    "what_to_do": "Analyse again.",
    "recheck": "Run Analyze again.",
    "source": [
-    "linkmath.js:56"
+    "linkmath.js:59"
    ],
    "match": "elevation profile missing"
   },
@@ -64,7 +65,7 @@
    "what_to_do": "Run Analyze and type both antenna heights in metres above ground. The result is then marked as using your heights.",
    "recheck": "Analyze the link again.",
    "source": [
-    "context.js:77"
+    "context.js:78"
    ],
    "match": "Antenna height needed"
   },
@@ -90,7 +91,7 @@
    "what_to_do": "Fix the coordinates (decimal degrees, WGS84) and import again.",
    "recheck": "Import the corrected file.",
    "source": [
-    "linkmath.js:45"
+    "linkmath.js:48"
    ],
    "match": "invalid coordinates \\(R4"
   },
@@ -103,7 +104,7 @@
    "what_to_do": "Check that site B has its own coordinates.",
    "recheck": "Import the corrected file.",
    "source": [
-    "linkmath.js:46"
+    "linkmath.js:49"
    ],
    "match": "zero-length link"
   },
@@ -116,7 +117,7 @@
    "what_to_do": "Analyse again in a minute.",
    "recheck": "Run weather exposure again.",
    "source": [
-    "mwexposure.js:643"
+    "mwexposure.js:653"
    ],
    "match": "Could not fetch live weather"
   },
@@ -129,7 +130,7 @@
    "what_to_do": "Analyse again later.",
    "recheck": "Run weather exposure again.",
    "source": [
-    "mwexposure.js:326"
+    "mwexposure.js:336"
    ],
    "match": "no current conditions"
   },
@@ -142,7 +143,7 @@
    "what_to_do": "Analyse again later.",
    "recheck": "Run weather exposure again.",
    "source": [
-    "mwexposure.js:292"
+    "mwexposure.js:302"
    ],
    "match": "current\\.interval"
   },
@@ -155,7 +156,7 @@
    "what_to_do": "Analyse again later.",
    "recheck": "Run weather exposure again.",
    "source": [
-    "mwexposure.js:300"
+    "mwexposure.js:310"
    ],
    "match": "\\(W1\\)"
   },
@@ -168,7 +169,7 @@
    "what_to_do": "Analyse again later.",
    "recheck": "Run weather exposure again.",
    "source": [
-    "mwexposure.js:296"
+    "mwexposure.js:306"
    ],
    "match": "\\(W4\\)"
   },
@@ -181,7 +182,7 @@
    "what_to_do": "Change the value (or the row in your file) to a value in range.",
    "recheck": "Edit the value and analyse again.",
    "source": [
-    "mwexposure.js:542"
+    "mwexposure.js:552"
    ],
    "match": "\\b(Frequency|Polarization|Fade margin) (must be|-?[\\d.]+ (GHz|dB) is outside)"
   },
@@ -194,8 +195,8 @@
    "what_to_do": "Wait. If every retry fails you get E-WEATHER-FETCH-FAILED; try again in a minute.",
    "recheck": "The notice disappears when a retry succeeds.",
    "source": [
-    "mwexposure.js:323",
-    "mwexposure.js:377",
+    "mwexposure.js:333",
+    "mwexposure.js:387",
     "net.js:71"
    ]
   },
@@ -510,7 +511,7 @@
    "what_to_do": "Nothing to do.",
    "recheck": "Re-run after the inputs change.",
    "source": [
-    "explain.js:30"
+    "explain.js:35"
    ]
   },
   {
@@ -522,7 +523,19 @@
    "what_to_do": "Check antenna heights and the elevation source; consider a survey if it matters.",
    "recheck": "Re-run with corrected heights.",
    "source": [
-    "explain.js:28"
+    "explain.js:33"
+   ]
+  },
+  {
+   "id": "W-RESULT-NEAR-SITE",
+   "level": "warn",
+   "area": "Result",
+   "short_text": "Check near-site obstruction",
+   "meaning": "The ground model blocks the path within 200 m of an antenna. The 90 m surface model is least reliable there (the mast's own building or trees), so these points alone never give AT RISK or CRITICAL.",
+   "what_to_do": "Check the view from that antenna on site.",
+   "recheck": "A site check replaces the model value.",
+   "source": [
+    "explain.js:22"
    ]
   },
   {
@@ -534,7 +547,7 @@
    "what_to_do": "Verify with a survey before relying on it.",
    "recheck": "A survey result replaces the model value.",
    "source": [
-    "explain.js:21"
+    "explain.js:26"
    ]
   },
   {
@@ -546,7 +559,7 @@
    "what_to_do": "Review the profile; consider higher antennas or a different path.",
    "recheck": "Re-run with changed heights.",
    "source": [
-    "explain.js:34"
+    "explain.js:39"
    ]
   },
   {
@@ -558,7 +571,7 @@
    "what_to_do": "Treat as a stop sign for planning; confirm with a survey.",
    "recheck": "Re-run with changed heights or a different path.",
    "source": [
-    "explain.js:38"
+    "explain.js:43"
    ]
   },
   {
@@ -858,8 +871,8 @@
    "what_to_do": "Use the model value and the station, if one is listed. For a decision that depends on the rain at this link, check a radar or gauge service that covers the location.",
    "recheck": "The radar column of the weather result says \"not covered\"; the evidence row for radar explains why.",
    "source": [
-    "mwexposure.js:718",
-    "workflow.js:553"
+    "mwexposure.js:728",
+    "workflow.js:554"
    ]
   }
  ]

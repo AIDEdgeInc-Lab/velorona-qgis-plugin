@@ -109,6 +109,7 @@ def height_origin(record_m: Optional[float], used_m: float, record_source: str =
             return "Assumed", user_provided_source(user_where or "your data")
         return "Assumed", "User-provided (entered by you in the analysis dialog)"
     if abs(float(used_m) - float(record_m)) <= SAME_GHZ_TOLERANCE:      # the tolerance is far below a centimetre in either unit
-        return "Observed", record_source or "Record"
+        note = "; exactly 6.1 m is a possible form default: verify" if float(record_m) == 6.1 and "FCC" in record_source else ""
+        return "Observed", (record_source or "Record") + note
     return ("Assumed", f"User override via analysis dialog: the record's own value is {record_m:g} m ({record_source or 'record'}); "
                        f"{used_m:g} m was entered instead.")

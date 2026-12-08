@@ -49,3 +49,18 @@ def fresh_online_elevation_provider():
     elevation_source.reset_online_provider()
     yield
     elevation_source.reset_online_provider()
+
+
+import pytest  # noqa: E402
+
+
+@pytest.fixture(autouse=True)
+def _frozen_profiles_have_50_points(request, monkeypatch):
+    """These modules feed frozen 50-point elevation profiles; the sample-count rule has its own tests (test_height_needed.py)."""
+    if request.module.__name__.split(".")[-1] in ("test_height_needed",):
+        return
+    try:
+        from core import terrain_rules
+    except ImportError:       # a module run without the library installed
+        return
+    monkeypatch.setattr(terrain_rules, "sample_count", lambda km: 50)

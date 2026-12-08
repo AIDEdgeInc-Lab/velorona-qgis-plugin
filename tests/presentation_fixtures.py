@@ -24,7 +24,7 @@ def terrain_result(ground_m=100.0, h_a=30.0, h_b=30.0, freq=11.5, hump_m=0.0, mo
     original = terrain_mod.get_elevations
     terrain_mod.get_elevations = elevations
     try:
-        r = analyze_link("T-1", A[0], A[1], h_a, B[0], B[1], h_b, freq)
+        r = analyze_link("T-1", A[0], A[1], h_a, B[0], B[1], h_b, freq, n_samples=50)
     finally:
         terrain_mod.get_elevations = original
     return SimpleNamespace(

@@ -23,6 +23,7 @@ if "qgis" not in sys.modules:                      # same stub as test_frequency
 
 from core import validation as V  # noqa: E402
 from core.countries import usa  # noqa: E402
+from core.presentation.terrain import terrain_status  # noqa: E402
 from core.engines import terrestrial as TR  # noqa: E402
 from core.validation import NoDataError  # noqa: E402
 
@@ -54,3 +55,32 @@ def test_us_pack_record_heights_are_read(tmp_path, heights_block, expected):
     link = usa.make_provider(str(tmp_path)).load_bbox((-79.9, 43.05, -79.1, 43.9)).links[0]
     assert (link["site_a_height_m"], link["site_b_height_m"]) == expected
     assert bool(link["height_source"]) == bool(heights_block)
+
+
+class Ground:
+    source = "test"
+
+    def __init__(self, block=()):
+        self.block, self.asked = set(block), 0
+
+    def get_elevations(self, points):
+        self.asked = len(points)
+        return [160.0 if i in self.block else 100.0 for i in range(len(points))]
+
+
+def terrain(km, block=()):
+    ground = Ground(block)
+    params = {"site_a_height_m": 20.0, "site_b_height_m": 20.0, "frequency_ghz": 11.0}
+    return TR.analyze_endpoints(44.0, -79.0, 44.0 + km / 111.195, -79.0, params, "t", ground), ground
+
+
+@pytest.mark.parametrize("km, n", [(5, 50), (20, 101), (93, 466), (150, 500)])
+def test_samples_about_every_200_m(km, n):
+    assert abs(terrain(km)[1].asked - n) <= 1
+
+
+def test_near_antenna_ground_alone_gives_watch_not_red():
+    result, _ = terrain(10, block=[1])
+    status, reason, _ = terrain_status(result)
+    assert status == "WATCH" and reason.startswith("Check near-site obstruction")
+    assert terrain_status(terrain(10, block=[5])[0])[0] == "CRITICAL"

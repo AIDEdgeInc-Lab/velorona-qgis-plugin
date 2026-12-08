@@ -24,7 +24,7 @@ unless you enter a fallback frequency (then it is typed Assumed). On a layer tha
 
 ## Parameters
 Input line layer (only selected features if chosen) **or** a link_template.csv file (2.0.1: Velorona Map's batch file, same columns and units; each row's heights and frequency typed Assumed, `link_id` and `source_row` kept, unusable rows NO DATA with the reason; parity with the Map's batch in `parity/csv_batch/`); most links per run (default 100, at most 1000); optional fallback frequency (0.1-100 GHz); pause between links (0-30 s); output layer; optional CSV.
-Each link makes one Open-Meteo elevation request (50 points). The provider rate-limits (HTTP 429 after a few thousand points in a short time was seen in the Map's parity work), which is why a run is capped,
+Each link requests 50 to 500 elevation points (about one every 200 m), up to 100 per request. The provider rate-limits (HTTP 429 after a few thousand points in a short time was seen in the Map's parity work), which is why a run is capped,
 refused up front when the input is larger than the limit, and has an optional pause.
 
 ## Output
