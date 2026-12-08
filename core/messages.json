@@ -208,7 +208,7 @@
    "what_to_do": "Read the Evidence rows before relying on the result. Analyse again later for a station comparison.",
    "recheck": "Run weather exposure again.",
    "source": [
-    "workflow.js:500"
+    "workflow.js:509"
    ]
   },
   {
@@ -220,7 +220,7 @@
    "what_to_do": "Wait a few seconds.",
    "recheck": "The message clears when the result opens.",
    "source": [
-    "workflow.js:473"
+    "workflow.js:482"
    ]
   },
   {
@@ -232,7 +232,7 @@
    "what_to_do": "Wait a few seconds.",
    "recheck": "The message clears when the result opens.",
    "source": [
-    "app.js:2426"
+    "app.js:2427"
    ]
   },
   {
@@ -257,7 +257,7 @@
    "recheck": "Zoom out and in.",
    "source": [
     "app.js:1386",
-    "app.js:2488"
+    "app.js:2489"
    ]
   },
   {
@@ -859,7 +859,7 @@
    "recheck": "The radar column of the weather result says \"not covered\"; the evidence row for radar explains why.",
    "source": [
     "mwexposure.js:718",
-    "workflow.js:544"
+    "workflow.js:553"
    ]
   }
  ]
