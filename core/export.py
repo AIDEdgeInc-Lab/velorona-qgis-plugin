@@ -28,6 +28,7 @@ from .presentation.registry import REFERENCE as REFERENCE_DEM
 from .record_source import frequency_origin, record_labels
 from .presentation.terrain import outcome_note, ratio_meaning, ratio_value, terrain_explanation, terrain_status
 from .presentation.weather import weather_status
+from . import weather_freshness
 
 EVIDENCE_HEADER = ["Evidence", "Type", "Source", "Observation-Input", "Calculated result", "Interpretation"]
 
@@ -49,6 +50,9 @@ def _credit(result) -> list:
     """The data credit (core/attribution.py: Open-Meteo CC BY 4.0, Copernicus DEM notice) when the result used that data."""
     line = attribution.text(attribution.credit_parts(result))
     return [f"Data credit: {line}"] if line else []
+
+
+RULE_BASED_NOTE = "Type 'Inferred' (an interpretation, never a measurement) is shown on screen and in Excel as 'Rule-based'."
 
 
 def _preamble(lines: list[str]) -> str:
@@ -329,6 +333,7 @@ def _terrestrial_to_csv(result) -> str:
         *identity_lines(decision=True),
         *source_lines(getattr(result, "record", None)),
         *_credit(result),
+        RULE_BASED_NOTE,
         f"Generated: {datetime.now(timezone.utc).isoformat()}",
     ])
     buf = io.StringIO()
@@ -384,8 +389,10 @@ def _microwave_to_csv(result) -> str:
         "Velorona QGIS -- Microwave Weather Exposure export",
         f"Link: {link.site_a.name} <-> {link.site_b.name}",
         "Evidence of weather, not a hardware diagnosis or an outage prediction. Calculated via aei_mw_exposure (ITU-R P.530 / P.838-3), unmodified.",
+        *([result.withheld] if getattr(result, "withheld", None) else []),
         *identity_lines(decision=False, weather=True),
         *_credit(result),
+        RULE_BASED_NOTE,
         f"Generated: {datetime.now(timezone.utc).isoformat()}",
     ])
     buf = io.StringIO()
@@ -394,6 +401,7 @@ def _microwave_to_csv(result) -> str:
     writer.writerow(EVIDENCE_HEADER)
 
     rows = [
+        _reading_row(result),
         _evidence_row("Rain rate used", "Model-derived", f"Open-Meteo weather model ({e.source_site_id})",
                       observation_input=f"{e.rain_rate_mm_h:.1f} mm/h ({_rain_freshness(result, e)})",
                       interpretation=_rain_note(e, getattr(result, "precipitation", {}))),
@@ -409,9 +417,9 @@ def _microwave_to_csv(result) -> str:
                       calculated_result=_exposure_text(e)),  # 0.1%: at :.0f,
                       # 99.6% and 100.4% both printed 100%, erasing which side of
                       # the fade margin the link sits on -- the one thing this row says
-        _evidence_row("Severity", "Inferred", "aei_mw_exposure", interpretation=f"{e.severity.upper()} -- {e.operational_note}"),
+        _evidence_row("Severity", "Inferred", "aei_mw_exposure", interpretation=_severity_text(result, e)),
         _evidence_row("Weather status", "Inferred", "Canonical status model (CRITICAL when estimated attenuation >= fade margin)",
-                      interpretation=(lambda s: f"{s[0]} -- {s[1]}")(weather_status(e))),
+                      interpretation=_weather_status_text(result, e)),
         _evidence_row("Hardware condition", "Inferred", "", interpretation=f"{NOT_DETERMINED} -- no hardware telemetry input to this analysis."),
     ]
 
@@ -421,6 +429,21 @@ def _microwave_to_csv(result) -> str:
         writer.writerow(row)
     return buf.getvalue()
 
+
+
+def _reading_row(mw) -> list:
+    return _evidence_row("Weather reading time", "Model-derived", "Open-Meteo weather model",
+                         calculated_result=weather_freshness.reading_shown(getattr(mw, "reading_utc", None)), interpretation=weather_freshness.SHOWN_NOTE)
+
+
+def _severity_text(mw, e) -> str:
+    withheld = getattr(mw, "withheld", None)
+    return f"{NOT_DETERMINED} -- {withheld}" if withheld else f"{e.severity.upper()} -- {e.operational_note}"
+
+
+def _weather_status_text(mw, e) -> str:
+    status, reason, _answer = weather_status(e, getattr(mw, "withheld", None))
+    return f"{status} -- {reason}"
 
 
 def _rain_freshness(result, e) -> str:
@@ -540,6 +563,7 @@ def _link_investigation_to_csv(result) -> str:
         *identity_lines(decision=False, weather=True),
         *source_lines(d),
         *_credit(result),
+        RULE_BASED_NOTE,
         f"Generated: {datetime.now(timezone.utc).isoformat()}",
     ])
     buf = io.StringIO()
@@ -577,6 +601,7 @@ def _link_investigation_to_csv(result) -> str:
         pol_kind, pol_note = origins.get("polarization", ("Assumed", ""))
         fade_kind, fade_note = origins.get("fade_margin_db", ("Assumed", ""))
         rows += [
+            _reading_row(result.exposure),
             _evidence_row("Rain rate used", "Model-derived", f"Open-Meteo weather model ({e.source_site_id})",
                           observation_input=f"{e.rain_rate_mm_h:.1f} mm/h ({_rain_freshness(result, e)})",
                           interpretation=_rain_note(e, getattr(result.exposure, "precipitation", {}))),
@@ -606,9 +631,9 @@ def _link_investigation_to_csv(result) -> str:
                       # 99.6% and 100.4% both printed 100%, erasing which side of
                       # the fade margin the link sits on -- the one thing this row says
             _evidence_row("Severity", "Inferred", "aei_mw_exposure",
-                          interpretation=f"{e.severity.upper()} -- {e.operational_note}"),
+                          interpretation=_severity_text(result.exposure, e)),
             _evidence_row("Weather status", "Inferred", "Canonical status model (CRITICAL when estimated attenuation >= fade margin)",
-                          interpretation=(lambda s: f"{s[0]} -- {s[1]}")(weather_status(e))),
+                          interpretation=_weather_status_text(result.exposure, e)),
             _evidence_row("Hardware condition", "Inferred", "",
                           interpretation=f"{NOT_DETERMINED} -- no hardware telemetry input to this analysis."),
         ]

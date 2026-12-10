@@ -132,7 +132,7 @@ def render_summary(brief: Brief) -> Tuple[str, List[str]]:
     if brief.caveats:
         parts.append("".join(f"<p class='caveat'>{_e(c)}</p>" for c in brief.caveats[:2]))
     parts.append("<p class='caveat'>Switch to Details for the engineering values, or Evidence for the full "
-                 "Observed / Calculated / Inferred record.</p>")
+                 "Observed / Calculated / Rule-based record.</p>")
     return "".join(parts), charts
 
 

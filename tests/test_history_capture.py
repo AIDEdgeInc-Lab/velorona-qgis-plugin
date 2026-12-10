@@ -49,6 +49,13 @@ def test_the_three_derived_numbers_are_marked_derived_and_belong_to_the_link(tmp
     assert derived["status"].unit == "enum" and derived["status"].value in ("CLEAR", "WATCH", "AT RISK", "CRITICAL")
 
 
+def test_a_withheld_weather_verdict_is_stored_as_no_data(tmp_path):
+    res = result_with_offsets()
+    res.withheld = "Reading 5 h old (09:00 UTC). Weather verdict withheld."
+    recs, _ = CAP.records_from_result(res, store(tmp_path), NOW)
+    assert [r.value for r in recs if r.metric == "status"] == ["NO DATA"]
+
+
 def test_without_the_providers_utc_offset_nothing_is_stored_with_a_guessed_time(tmp_path):
     res = weather_result()
     recs, skipped = CAP.records_from_result(res, store(tmp_path), NOW)

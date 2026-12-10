@@ -37,12 +37,18 @@ def test_no_warning_without_a_transient_row():
 def test_rate_limit_is_counted_and_named():
     limited = ("NO DATA", reason_for(429), True)
     text = B.transient_warning(batch_of(OK, limited, limited, ("NO DATA", "no usable frequency", False)))
-    assert text == f"2 of 4 links not analysed. {B.LIMIT_CAUSE} Re-run in a minute."
+    assert text == f"2 of 4 links not analysed. {B.LIMIT_WARNING}"
 
 
-def test_daily_limit_does_not_say_in_a_minute():
+def test_daily_limit_gets_the_same_message_and_never_says_in_a_minute():
     text = B.transient_warning(batch_of(("NO DATA", reason_for(429, b'{"reason":"Daily API request limit exceeded."}'), True)))
-    assert "daily limit was reached. Re-run after 00:00 UTC." in text and "in a minute" not in text
+    assert text == f"1 of 1 link not analysed. {B.LIMIT_WARNING}" and "in a minute" not in text
+
+
+def test_the_limit_wording_is_the_owners_and_only_a_limit_offers_the_dem():
+    assert B.LIMIT_WARNING == ("Elevation service limit reached (Open-Meteo free tier, counted per point). Long links use many points. Try again later, or use a local DEM for large batches.")
+    assert B.is_limit_reason(reason_for(429)) and not B.is_limit_reason(reason_for(503))
+    assert B.hit_limit(batch_of(("NO DATA", reason_for(429), True))) and not B.hit_limit(batch_of(("NO DATA", reason_for(503), True)))
 
 
 def test_mixed_causes_are_counted_separately():
@@ -52,8 +58,8 @@ def test_mixed_causes_are_counted_separately():
     assert "1 because the elevation service answered a server error" in text
 
 
-def test_help_readme_and_batch_guide_quote_the_same_cause_line():
+def test_help_readme_and_batch_guide_quote_the_same_warning():
     root = Path(__file__).resolve().parents[1]
     for name in ("README.md", "docs/BATCH_TERRAIN.md"):
-        assert B.LIMIT_CAUSE in (root / name).read_text(encoding="utf-8"), name
-    assert "batchmod.LIMIT_CAUSE" in (root / "core/processing/terrain_batch.py").read_text(encoding="utf-8")
+        assert B.LIMIT_WARNING in (root / name).read_text(encoding="utf-8"), name
+    assert "batchmod.LIMIT_WARNING" in (root / "core/processing/terrain_batch.py").read_text(encoding="utf-8")

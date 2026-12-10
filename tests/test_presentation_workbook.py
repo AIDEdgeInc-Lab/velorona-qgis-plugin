@@ -148,7 +148,9 @@ def test_evidence_sheet_is_the_csv_export():
     table = [r for r in csv.reader(io.StringIO(body)) if r]
     # the reader returns an empty cell as None; the CSV has an empty string
     sheet = [[c or "" for c in r] + [""] * (len(table[0]) - len(r)) for r in book["EVIDENCE"] if r]
-    assert sheet[-len(table):] == table
+    # the one display difference: the stored/CSV type "Inferred" is called "Rule-based" on screen and in Excel, as in Velorona Map
+    assert sheet[-len(table):] == [table[0]] + [[r[0], "Rule-based" if r[1] == "Inferred" else r[1], *r[2:]] for r in table[1:]]
+    assert any(r[1] == "Inferred" for r in table[1:]) and any(r[1] == "Rule-based" for r in sheet)
 
 
 def test_every_raw_key_is_in_the_dictionary():

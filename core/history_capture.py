@@ -128,7 +128,7 @@ def records_from_result(result, store: HistoryStore, now: float) -> Tuple[List[H
         base = dict(ts=ts, fetched_ts=fetched_now, source="aei-mw-exposure", entity_id=link_id, entity_type="link", kind="model", derived=True)
         add(metric="rain_attenuation_estimate", value=e.attenuation.predicted_attenuation_db, unit="dB", **base)
         add(metric="exposure_ratio", value=e.exposure_ratio, unit="ratio", **base)
-        add(metric="status", value=weather_status(e)[0], unit="enum", **base)
+        add(metric="status", value=weather_status(e, getattr(mw, "withheld", None))[0], unit="enum", **base)
     return out, skipped
 
 

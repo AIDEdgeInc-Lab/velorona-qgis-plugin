@@ -25,12 +25,16 @@ from qgis.core import (
     QgsProcessingParameterFile,
     QgsProcessingParameterFileDestination,
     QgsProcessingParameterNumber,
+    QgsProcessingParameterRasterLayer,
 )
 from qgis.PyQt.QtCore import QVariant
 
 from .. import batch as batchmod
+from .. import local_dem
+from .. import limit_actions
 
 INPUT, MAX_LINKS, FALLBACK_FREQUENCY, PAUSE, OUTPUT, CSV = "INPUT", "MAX_LINKS", "FALLBACK_FREQUENCY_GHZ", "PAUSE_SECONDS", "OUTPUT", "CSV"
+DEM = "DEM"                      # 2.1.0: elevation from a raster of your own, as single-link analysis offers
 INPUT_CSV = "INPUT_CSV"        # 2.0.1: Velorona Map's link_template.csv, read directly (no line layer needed)
 WGS84 = QgsCoordinateReferenceSystem("EPSG:4326")
 
@@ -63,13 +67,29 @@ class TerrainClearanceBatch(QgsProcessingAlgorithm):
         return "velorona"
 
     _warning = ""
+    _limit_hit = False
+    _dem = None
+
+    def prepareAlgorithm(self, parameters, context, feedback):
+        """Main thread: the raster provider clones the layer's data provider here, before the worker thread starts."""
+        self._dem = None
+        layer = self.parameterAsRasterLayer(parameters, DEM, context)
+        if layer is None and parameters.get(DEM) not in (None, ""):
+            raise QgsProcessingException(f"The elevation raster could not be opened: {parameters.get(DEM)}")
+        if layer is not None:
+            try:
+                self._dem = local_dem.make_provider(layer)
+            except Exception as exc:
+                raise QgsProcessingException(f"The chosen elevation raster cannot be used. Nothing was computed. {exc}")
+            feedback.pushInfo(f"Elevation from the raster '{layer.name()}': no online elevation requests, no pause between links.")
+        return True
 
     def postProcessAlgorithm(self, context, feedback):
         """Runs on the main thread (processAlgorithm does not), so this is where the message bar can be touched. No iface under qgis_process."""
         if self._warning:
             from qgis.utils import iface
             if iface is not None:
-                iface.messageBar().pushMessage("Velorona", self._warning, level=Qgis.MessageLevel.Warning, duration=0)
+                limit_actions.push_warning(iface, self._warning, offer_dem=self._limit_hit)
         return {}
 
     def createInstance(self):
@@ -92,9 +112,8 @@ class TerrainClearanceBatch(QgsProcessingAlgorithm):
             "All of these are your data and are typed Assumed, never Observed.\n\n"
             "Limits: each link requests 50 to 500 terrain points (about one every 200 m; Open-Meteo, 90 m surface model that may include canopy and rooftops). A run is capped "
             "(default 100 links) and pauses 5 s between links by default. "
-            "A 5 s pause suits short links (under 10 km); long links use up the allowance far sooner. When the provider answers HTTP 429 (too many requests) a link is NO DATA "
-            "(transient), never a result, and a warning at the end says how many: " + batchmod.LIMIT_CAUSE + " Re-run in a minute: heights already fetched are cached while "
-            "QGIS stays open. Terrain only: no weather exposure in this algorithm. Not an outage prediction.\n\n"
+            "A 5 s pause suits short links (under 10 km); long links use up the allowance far sooner. With a local elevation raster no online elevation is requested. When the provider answers HTTP 429 (too many requests) a link is NO DATA "
+            "(transient), never a result, and a warning at the end says how many: " + batchmod.LIMIT_WARNING + " Heights already fetched are cached while QGIS stays open. Terrain only: no weather exposure in this algorithm. Not an outage prediction.\n\n"
             "Input geometry is read, never modified; endpoints are reprojected to EPSG:4326. The result layer keeps each link's geometry and adds the row's fields; the optional CSV carries "
             "the same rows with the product, library and convention header."
         )
@@ -108,6 +127,7 @@ class TerrainClearanceBatch(QgsProcessingAlgorithm):
                                                        defaultValue=batchmod.DEFAULT_MAX_LINKS, minValue=1, maxValue=batchmod.HARD_MAX_LINKS))
         self.addParameter(QgsProcessingParameterNumber(FALLBACK_FREQUENCY, "Fallback frequency (GHz) for records that publish none (typed Assumed; leave empty for NO DATA)",
                                                        Qgis.ProcessingNumberParameterType.Double, optional=True, minValue=0.1, maxValue=100.0))
+        self.addParameter(QgsProcessingParameterRasterLayer(DEM, "Local elevation raster (DEM, heights in metres); leave empty for the online service", optional=True))
         self.addParameter(QgsProcessingParameterNumber(PAUSE, "Pause between links (seconds): the elevation provider limits terrain points per minute (HTTP 429); long links need a much longer pause or a re-run",
                                                        Qgis.ProcessingNumberParameterType.Double, defaultValue=batchmod.DEFAULT_PAUSE_S, minValue=0.0, maxValue=30.0))
         self.addParameter(QgsProcessingParameterFeatureSink(OUTPUT, "Terrain clearance (batch)", Qgis.ProcessingSourceType.VectorLine))
@@ -183,7 +203,7 @@ class TerrainClearanceBatch(QgsProcessingAlgorithm):
             if row.status in (batchmod.NO_DATA, batchmod.STATUS_ERROR):
                 feedback.pushInfo(f"{row.link_id}: {row.status} -- {row.reason}")
 
-        result = batchmod.run_csv_batch(text, max_links=max_links, progress=progress, is_canceled=feedback.isCanceled, pause_s=pause)
+        result = batchmod.run_csv_batch(text, max_links=max_links, progress=progress, is_canceled=feedback.isCanceled, pause_s=pause, elevation_provider=self._dem)
         for row in result.rows:
             out = QgsFeature(fields)
             a_b = ends.get(row.link_id) if row.source_row is not None and row.batch_index < len(links) else None
@@ -201,7 +221,7 @@ class TerrainClearanceBatch(QgsProcessingAlgorithm):
     def processAlgorithm(self, parameters, context, feedback):
         max_links = self.parameterAsInt(parameters, MAX_LINKS, context)
         fallback = self.parameterAsDouble(parameters, FALLBACK_FREQUENCY, context) if parameters.get(FALLBACK_FREQUENCY) not in (None, "") else None
-        pause = self.parameterAsDouble(parameters, PAUSE, context)
+        pause = 0.0 if self._dem is not None else self.parameterAsDouble(parameters, PAUSE, context)
         csv_path = self._csv_path(parameters, context)
         if csv_path:
             result, dest_id = self._process_csv(csv_path, parameters, context, feedback, max_links, pause)
@@ -229,7 +249,8 @@ class TerrainClearanceBatch(QgsProcessingAlgorithm):
             if row.status in (batchmod.NO_DATA, batchmod.STATUS_ERROR):
                 feedback.pushInfo(f"{row.link_id}: {row.status} -- {row.reason}")
 
-        result = batchmod.run_batch(links, fallback_frequency_ghz=fallback, max_links=max_links, progress=progress, is_canceled=feedback.isCanceled, pause_s=pause)
+        result = batchmod.run_batch(links, fallback_frequency_ghz=fallback, max_links=max_links, progress=progress, is_canceled=feedback.isCanceled, pause_s=pause,
+                                    elevation_provider=self._dem)
 
         for feature, row in zip(features, result.rows):
             out = QgsFeature(fields)
@@ -243,6 +264,7 @@ class TerrainClearanceBatch(QgsProcessingAlgorithm):
         counts = result.counts()
         feedback.pushInfo("Done: " + ", ".join(f"{s} {counts[s]}" for s in batchmod.ALL_STATUSES if counts[s]) + (" (cancelled)" if result.canceled else ""))
         self._warning = batchmod.transient_warning(result)
+        self._limit_hit = batchmod.hit_limit(result)
         if self._warning:
             feedback.pushWarning(self._warning)
 

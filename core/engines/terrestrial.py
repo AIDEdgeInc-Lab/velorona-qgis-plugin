@@ -7,11 +7,11 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Optional, Tuple
 
-from aei_link_clearance import LinkClearanceResult, analyze_link, explain
+from aei_link_clearance import LinkClearanceResult, analyze_link
 import aei_link_clearance as _library
 from aei_link_clearance import terrain as _library_terrain
 
-from .. import elevation_source, terrain_rules
+from .. import elevation_source, terrain_rules, wording
 from ..provider_retry import classify
 from ..record_source import (frequency_ghz_from_record, frequency_origin, height_origin, is_licence_record, record_labels)
 from ..validation import NoDataError, require_corrected_clearance, require_elevation_seam, terrain_input_reasons
@@ -127,7 +127,7 @@ def analyze_prepared(prep: dict, params: dict, elevation_provider=None) -> Terre
         site_a_source=prep["source_a"], site_b_source=prep["source_b"],
         site_a_height_m=params["site_a_height_m"], site_b_height_m=params["site_b_height_m"],
         site_a_height_from_feature=prep["height_from_feature_a"], site_b_height_from_feature=prep["height_from_feature_b"],
-        result=result, explanation=explain(result),
+        result=result, explanation=wording.terrain_explanation(result),
         frequency_origin=frequency_origin(None, "", params["frequency_ghz"]),
     )
 
@@ -211,7 +211,7 @@ def analyze_link_record(link_attrs: dict, site_a_point, site_b_point, params: di
         site_a_source=source, site_b_source=source,
         site_a_height_m=params["site_a_height_m"], site_b_height_m=params["site_b_height_m"],
         site_a_height_from_feature=False, site_b_height_from_feature=False,
-        result=result, explanation=explain(result), frequency_origin=origin, height_origins=height_origins,
+        result=result, explanation=wording.terrain_explanation(result), frequency_origin=origin, height_origins=height_origins,
         record={"id": link_attrs.get("id"), "authorization_number": authorization, "source": source,
                 "coverage": link_attrs.get("coverage"), "country": link_attrs.get("country"),
                 "attribution": link_attrs.get("attribution"), "pack_generated": link_attrs.get("pack_generated"),

@@ -15,7 +15,9 @@ changelog=2.1.0 - Same terrain decision rules as Velorona Map. Some links now sh
     - Terrain is sampled about every 200 m (50 to 500 points) instead of 50 points. Some long links may now show a different verdict or obstruction location.
     - Ground within 200 m of an antenna alone gives WATCH with "check near-site obstruction", not AT RISK or CRITICAL.
     - US data now needs a sign-in or a local pack. The plugin cannot sign in, so load a local US pack; it shows a warning when the online data is refused.
-    - The elevation service limits terrain points per minute: a batch can leave links NO DATA (HTTP 429). Velorona now warns at the end of the run; re-run in a minute (heights already fetched are cached while QGIS stays open). The pause between links now defaults to 5 s.
+    - The batch can read a local DEM (elevation raster). At the elevation service limit Velorona says why and offers a local DEM; the batch pause now defaults to 5 s.
+    - Weather: a verdict needs a current rain reading. Older than 2 h, or without a time, gives NO DATA; the reading time is shown.
+    - Result sentences state the numbers only, without predicting consequences. "Inferred" is shown as "Rule-based".
     FIXED (2.1.0)
     - The critical point, its coordinates and the "Inspect" line name the point that decided the verdict.
     - The terrain frequency source is stated as it is: from the licence record (Observed) or entered by you (Assumed). It is the same in Details, the evidence CSV and the Excel workbook.

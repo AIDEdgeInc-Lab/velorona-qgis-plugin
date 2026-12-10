@@ -117,7 +117,7 @@
    "what_to_do": "Analyse again in a minute.",
    "recheck": "Run weather exposure again.",
    "source": [
-    "mwexposure.js:653"
+    "mwexposure.js:666"
    ],
    "match": "Could not fetch live weather"
   },
@@ -130,7 +130,7 @@
    "what_to_do": "Analyse again later.",
    "recheck": "Run weather exposure again.",
    "source": [
-    "mwexposure.js:336"
+    "mwexposure.js:349"
    ],
    "match": "no current conditions"
   },
@@ -143,7 +143,7 @@
    "what_to_do": "Analyse again later.",
    "recheck": "Run weather exposure again.",
    "source": [
-    "mwexposure.js:302"
+    "mwexposure.js:315"
    ],
    "match": "current\\.interval"
   },
@@ -156,7 +156,7 @@
    "what_to_do": "Analyse again later.",
    "recheck": "Run weather exposure again.",
    "source": [
-    "mwexposure.js:310"
+    "mwexposure.js:323"
    ],
    "match": "\\(W1\\)"
   },
@@ -169,7 +169,7 @@
    "what_to_do": "Analyse again later.",
    "recheck": "Run weather exposure again.",
    "source": [
-    "mwexposure.js:306"
+    "mwexposure.js:319"
    ],
    "match": "\\(W4\\)"
   },
@@ -182,7 +182,7 @@
    "what_to_do": "Change the value (or the row in your file) to a value in range.",
    "recheck": "Edit the value and analyse again.",
    "source": [
-    "mwexposure.js:552"
+    "mwexposure.js:565"
    ],
    "match": "\\b(Frequency|Polarization|Fade margin) (must be|-?[\\d.]+ (GHz|dB) is outside)"
   },
@@ -195,8 +195,8 @@
    "what_to_do": "Wait. If every retry fails you get E-WEATHER-FETCH-FAILED; try again in a minute.",
    "recheck": "The notice disappears when a retry succeeds.",
    "source": [
-    "mwexposure.js:333",
-    "mwexposure.js:387",
+    "mwexposure.js:346",
+    "mwexposure.js:400",
     "net.js:71"
    ]
   },
@@ -233,7 +233,7 @@
    "what_to_do": "Wait a few seconds.",
    "recheck": "The message clears when the result opens.",
    "source": [
-    "app.js:2472"
+    "app.js:2522"
    ]
   },
   {
@@ -245,7 +245,7 @@
    "what_to_do": "Pan or zoom to retry. Other layers keep working.",
    "recheck": "Move the map and the layer asks again.",
    "source": [
-    "app.js:1208"
+    "app.js:1209"
    ]
   },
   {
@@ -257,8 +257,8 @@
    "what_to_do": "Zoom in again (the US pack loads at zoom 8 or closer) or reload.",
    "recheck": "Zoom out and in.",
    "source": [
-    "app.js:1412",
-    "app.js:2534"
+    "app.js:1413",
+    "app.js:2584"
    ]
   },
   {
@@ -270,7 +270,7 @@
    "what_to_do": "Switch My Data on under Data sources.",
    "recheck": "The link appears on the map.",
    "source": [
-    "app.js:2113"
+    "app.js:2162"
    ]
   },
   {
@@ -282,7 +282,7 @@
    "what_to_do": "Relax Operator/Search, Frequency or Select Area, or check more layers.",
    "recheck": "Records appear as soon as something matches.",
    "source": [
-    "app.js:2392"
+    "app.js:2442"
    ]
   },
   {
@@ -554,7 +554,7 @@
    "id": "W-RESULT-MARGINAL",
    "level": "warn",
    "area": "Result",
-   "short_text": "Marginal -- N% below standard microwave link clearance practice (60% of the first Fresnel zone)",
+   "short_text": "Marginal -- N% below the 60% first Fresnel clearance figure used here",
    "meaning": "The path clears the ground but not the standard clearance.",
    "what_to_do": "Review the profile; consider higher antennas or a different path.",
    "recheck": "Re-run with changed heights.",
@@ -566,7 +566,7 @@
    "id": "W-RESULT-OBSTRUCTED",
    "level": "warn",
    "area": "Result",
-   "short_text": "Obstructed -- ground is N m above the line of sight",
+   "short_text": "Obstructed -- the ground model is N m above the line of sight",
    "meaning": "The terrain model rises above the line of sight. Trees and buildings are not in the model, so reality can differ.",
    "what_to_do": "Treat as a stop sign for planning; confirm with a survey.",
    "recheck": "Re-run with changed heights or a different path.",
@@ -781,6 +781,42 @@
    ]
   },
   {
+   "id": "E-IMPORT-TOO-MANY-ROWS",
+   "level": "error",
+   "area": "Import",
+   "short_text": "This file has N valid rows. One import takes at most 100.",
+   "meaning": "One import analyses at most 100 valid rows. A larger file is refused whole, so no row is silently left out.",
+   "what_to_do": "Split the file into parts of up to 100 rows and import each one.",
+   "recheck": "Import a part again.",
+   "source": [
+    "app.js:2135"
+   ]
+  },
+  {
+   "id": "W-IMPORT-ROW-FAILED",
+   "level": "warn",
+   "area": "Import",
+   "short_text": "N row(s) failed. The other rows are kept.",
+   "meaning": "The analysis of those rows did not finish, for example because the elevation service did not answer. Each one is listed with its row number, link ID and reason. Nothing is substituted for them.",
+   "what_to_do": "Read the reason, then press Retry failed rows.",
+   "recheck": "The rows are added to the others when a retry succeeds.",
+   "source": [
+    "app.js:2104"
+   ]
+  },
+  {
+   "id": "W-IMPORT-STOPPED-BUSY",
+   "level": "warn",
+   "area": "Import",
+   "short_text": "N row(s) not run: the elevation service stayed busy, so the import stopped.",
+   "meaning": "The elevation service (Open-Meteo) answered busy for three rows in a row. Velorona stops sending requests and keeps the rows already analysed.",
+   "what_to_do": "Wait a few minutes, then press Retry failed rows.",
+   "recheck": "The rows are analysed when the service answers.",
+   "source": [
+    "app.js:2108"
+   ]
+  },
+  {
    "id": "I-HELP-IMPORT",
    "level": "info",
    "area": "Help",
@@ -859,7 +895,7 @@
    "what_to_do": "Use the model value and the station, if one is listed. For a decision that depends on the rain at this link, check a radar or gauge service that covers the location.",
    "recheck": "The radar column of the weather result says \"not covered\"; the evidence row for radar explains why.",
    "source": [
-    "mwexposure.js:728",
+    "mwexposure.js:742",
     "workflow.js:554"
    ]
   }

@@ -74,7 +74,7 @@ Three, all reused unmodified:
 - Runs the Terrestrial Path Clearance above for every link of a line layer, or only its selected links, and writes **one row per link** with its status and reason. Each row is the same calculation as analysing that link on its own with the dialog's pre-filled values: the record's highest published frequency (Observed) and its antenna heights where the record carries them (Observed), otherwise the row is NO DATA until a height is given.
 - **Statuses per link:** CLEAR, WATCH, AT RISK, CRITICAL (the terrain result), **NO DATA** (a required input is missing or invalid, or elevation could not be retrieved — the reason is in the table, nothing is guessed), **ERROR** (an unexpected failure for that link) and **NOT RUN** (not attempted: over the limit, or the run was cancelled). One failing link never stops the others, and the input layer is never changed.
 - **Runs in the background** through QGIS's Processing framework, with progress and **Cancel**. Cancelling stops after the link in progress; links not reached are listed as NOT RUN, none are dropped.
-- **Limits:** up to 100 links per run by default (1,000 at most; a larger input is refused up front), terrain clearance only (no weather or satellite batch). Each link requests 50 to 500 terrain points. A rate-limited link is reported as NO DATA (transient), never as a result, and a warning at the end says how many: "Elevation service limit reached (Open-Meteo free tier, counted per point). Long links use many points." Re-run in a minute. The **pause between links** is 5 s by default (0–30 s); long links need a longer pause or a re-run. A record without a published frequency is NO DATA unless you give a **fallback frequency** (then typed Assumed). On a layer of your own, a `link_id` column names each link and a `frequency_ghz` column gives it its own frequency; its heights and frequency are your data and are typed Assumed, never Observed.
+- **Limits:** up to 100 links per run by default (1,000 at most; a larger input is refused up front), terrain clearance only (no weather or satellite batch). Each link requests 50 to 500 terrain points. A rate-limited link is reported as NO DATA (transient), never as a result, and a warning at the end says how many: "Elevation service limit reached (Open-Meteo free tier, counted per point). Long links use many points. Try again later, or use a local DEM for large batches." The batch can read a local DEM (an elevation raster in your project) instead of the online service. The **pause between links** is 5 s by default (0–30 s); long links need a longer pause or a re-run. A record without a published frequency is NO DATA unless you give a **fallback frequency** (then typed Assumed). On a layer of your own, a `link_id` column names each link and a `frequency_ghz` column gives it its own frequency; its heights and frequency are your data and are typed Assumed, never Observed.
 - **Velorona Map's link_template.csv** can be the input instead of a layer (2.0.1): same columns, units and results as the Map's batch; each row's `link_id`, heights and `frequency_ghz` are used (Assumed), and a row that cannot be used is NO DATA with its row number and reason.
 - Optional **CSV** output. See [docs/BATCH_TERRAIN.md](docs/BATCH_TERRAIN.md).
 
@@ -84,7 +84,7 @@ Every result has a status: **CLEAR, WATCH, AT RISK, CRITICAL or NO DATA**. NO DA
 coordinates, identical endpoints, no elevation, an unusable weather interval, a frequency outside the rain model's 1–100 GHz range, an antenna
 height outside 0.1–1000 m): the reason is shown and no status is guessed. A data-pack problem (missing, corrupt, wrong version, unreachable) is
 reported as a pack problem, never as a link's NO DATA. Each input is typed **Observed** (a named source reports it), **Model-derived**,
-**Calculated**, **Inferred** or **Assumed** (a default, or anything you typed or changed — never Observed). No antenna height is assumed: without a record
+**Calculated**, **Rule-based** ("Inferred" in the CSV) or **Assumed** (a default, or anything you typed or changed — never Observed). No antenna height is assumed: without a record
 height you enter one (Assumed), or there is no verdict. WATCH for terrain is a clearance ratio below 1.3, a provisional threshold that is neither
 physics-validated nor operator-validated.
 
@@ -100,7 +100,7 @@ highlights its row. The Operator filter covers the Canadian layers (the USA laye
 ## Evidence (the Results/Evidence dock)
 
 Every result is organized into sections, never QGIS's generic Attribute
-Table, labeled Observed / Calculated / Inferred. Terrestrial Path Clearance
+Table, labeled Observed / Calculated / Rule-based (the CSV keeps the stored type name "Inferred"). Terrestrial Path Clearance
 and Microwave Weather Exposure both export the full canonical structure. See
 `docs/EVIDENCE_EXPORT_AUDIT.md` for the exact current export schema and
 known gaps against a canonical Evidence/Type/Source/Observation-Input/
@@ -165,7 +165,7 @@ Velorona is published in the **QGIS Plugin Repository** ([plugins.qgis.org/plugi
 
 ### What's new in 2.x
 
-**2.1.0** (not yet released) — Same terrain decision rules as Velorona Map: no verdict without antenna heights, terrain sampled about every 200 m (50 to 500 points), record antenna heights used, US data from a local pack. Some links show a different verdict or obstruction location than in 2.0.4.
+**2.1.0** (not yet released) — Same terrain decision rules as Velorona Map: no verdict without antenna heights, terrain sampled about every 200 m (50 to 500 points), record antenna heights used, US data from a local pack, a local DEM for batches, and a weather verdict only from a current rain reading. Some links show a different verdict or obstruction location than in 2.0.4.
 
 **2.0.4** — Zero findings on the plugins.qgis.org scan (Bandit and flake8): code-style fixes in Velorona and in the bundled libraries ([PATCHES.md](PATCHES.md)). No behaviour change.
 

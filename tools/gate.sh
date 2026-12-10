@@ -52,6 +52,8 @@ parity_check() {
     QGIS_REPO="$ROOT" OUT="$TMP/gate-parity" PATH="$(dirname "$PY"):$PATH" sh "$MAP_REPO/parity/run_all.sh" || return 1
     # Long paths: each product picks its own sample points (the shared fixtures carry theirs, so they cannot see this).
     PATH="$(dirname "$PY"):$PATH" "$PY" parity/sampling/run.py "$MAP_REPO" || return 1
+    # Evidence standard Stage 1: reading freshness and result sentences.
+    PATH="$(dirname "$PY"):$PATH" "$PY" parity/stage1/run.py "$MAP_REPO" || return 1
     # Any DIVERGE fails the gate unless it is exactly one of the owner-decided entries of parity/KNOWN_DIVERGENCES.json (printed every time).
     "$PY" - "$TMP/gate-parity/PARITY_REPORT.json" parity/KNOWN_DIVERGENCES.json <<'PYEOF'
 import json, sys

@@ -42,6 +42,7 @@ from ..core import attribution, eccc_coverage, elevation_source, messages
 from ..core.export import NotExportable, result_to_csv, result_to_xlsx
 from ..core.presentation import ask as ask_module
 from ..core.export import _precip_note
+from ..core import weather_freshness
 from ..core.presentation.model import exact
 from ..core.record_source import is_fcc
 from ..core.presentation import freshness
@@ -102,7 +103,7 @@ class VeloronaResultsDock(QDockWidget):
         button_row.addWidget(self.history_button)
 
         # One result, three depths: Summary (seconds), Details (planner), Evidence
-        # (the full Observed / Calculated / Inferred record, unchanged).
+        # (the full Observed / Calculated / Rule-based record).
         self.view_combo = QComboBox(evidence)
         self.view_combo.setObjectName("veloronaView")
         for label, key in (("Summary", "summary"), ("Details", "details"), ("Evidence", "evidence")):
@@ -570,7 +571,7 @@ def _render_terrestrial(result) -> str:
         + ("" if from_record else _section_html("Assumed", frequency_row))
         + _section_html("Reference data (DEM)", reference)
         + _section_html("Calculated", calculated)
-        + _section_html("Inferred", inferred)
+        + _section_html("Rule-based", inferred)
         + "<p class='caveat'>Calculated via aei_link_clearance (ITU-R P.530 Fresnel-zone / earth-curvature terrain "
           "clearance), unmodified.</p>"
         + "<p class='caveat'>Open the Elevation Profile button below for the full sampled-path chart "
@@ -807,7 +808,7 @@ def _render_link_investigation(result) -> str:
 
         exp = exposure.exposure
         att = exp.attenuation
-        severity_color = theme.SEVERITY_COLORS[exp.severity]
+        withheld = getattr(exposure, "withheld", None)
         calculated = (
             _field_row("Rain rate used", f"{exp.rain_rate_mm_h:.1f} mm/h", f"driver: {exp.source_site_id}")
             + _field_row("Frequency used", f"{att.freq_ghz:.3f} GHz", note_for("frequency_ghz"))
@@ -821,8 +822,7 @@ def _render_link_investigation(result) -> str:
         )
         parts.append(_section_html("Calculated exposure", calculated))
         parts.append("<div class='sec'>Assessment</div>")
-        parts.append(f"<p><span class='pill' style='color:{severity_color}'>{_esc(exp.severity.title())}</span></p>"
-                     f"<p>{_esc(exp.operational_note)}</p>")
+        parts.append(_assessment_html(exposure))
         parts.append("<table cellpadding='3'>"
                      + _field_row("Hardware condition", NOT_DETERMINED,
                                   "no hardware telemetry input to this analysis")
@@ -869,11 +869,23 @@ def _render_link_investigation(result) -> str:
     return "".join(parts)
 
 
+def _assessment_html(result) -> str:
+    """The verdict block of a weather result: the severity and Map's observation-only note, or NO DATA with why the verdict is withheld; then the
+    reading time it rests on."""
+    exp = result.exposure
+    withheld = getattr(result, "withheld", None)
+    if withheld:
+        verdict = (f"<p><span class='pill'>NO DATA</span></p><p>{_esc(withheld)} {weather_freshness.NOT_CURRENT}</p>")
+    else:
+        verdict = (f"<p><span class='pill' style='color:{theme.SEVERITY_COLORS[exp.severity]}'>{_esc(exp.severity.title())}</span></p>"
+                   f"<p>{_esc(exp.operational_note)}</p>")
+    reading = weather_freshness.reading_shown(getattr(result, "reading_utc", None))
+    return verdict + f"<p class='note'>Weather reading: {_esc(reading)} (the older of the two endpoints).</p>"
+
+
 def _render_microwave(result) -> str:
     exp = result.exposure
     link = exp.link
-    severity_color = theme.SEVERITY_COLORS[exp.severity]
-    severity_label = exp.severity.title()
 
     observed = (
         f"<p>{_esc(exp.rain_rate_assumption)}</p>"
@@ -890,8 +902,7 @@ def _render_microwave(result) -> str:
         f"<p>Exposure ratio: {exp.exposure_ratio * 100:.1f}% of the fade margin</p>"
     )
     inferred = (
-        f"<p><b style='color:{severity_color}'>{_esc(severity_label)}</b></p>"
-        f"<p>{_esc(exp.operational_note)}</p>"
+        _assessment_html(result) +
         f"<p class='caveat'>This link's geometry/frequency/fade margin were entered by the user via the analysis "
         f"dialog ({_esc(link.provenance.value)}), not sourced from license data. The weather driving this "
         f"calculation is a live weather-model value (Open-Meteo, model-derived), not a station measurement.</p>"
@@ -906,7 +917,7 @@ def _render_microwave(result) -> str:
         f"<h3>{_esc(link.site_a.name)} &harr; {_esc(link.site_b.name)}</h3>",
         "<div class='sec'>Model-derived weather (LIVE, Open-Meteo weather model)</div>", observed,
         "<div class='sec'>Calculated exposure (DERIVED)</div>", calculated,
-        "<div class='sec'>Inferred implication</div>", inferred,
+        "<div class='sec'>Rule-based implication</div>", inferred,
         "<div class='sec'>Evidence status</div>", f"<table cellpadding='3'>{evidence_status}</table>",
         "<div class='sec'>Weather Evidence</div>",
     ]

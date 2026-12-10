@@ -25,7 +25,7 @@ from typing import List, Optional
 from .. import attribution
 from . import registry
 from .ask import AskContext
-from .model import NOT_DETERMINED, fmt
+from .model import NOT_DETERMINED, fmt, type_label
 from .terrain import CRITICAL_POINT_DEFINITION, profile_rows
 from .weather import SELECTION_STATION
 from .xlsx import FILLS, Cell, Sheet, header, write_workbook
@@ -285,7 +285,7 @@ def _evidence(evidence_csv: str) -> Sheet:
     pre = [[line[1:].strip()] for line in lines if line.startswith("#") and line[1:].strip()]
     # A quoted field can span lines, so the table part is parsed as a whole.
     table = [r for r in csv.reader(io.StringIO("".join(line for line in lines if not line.startswith("#")))) if r]
-    rows = pre + [[]] + ([header(*table[0])] + table[1:] if table else [])
+    rows = pre + [[]] + ([header(*table[0])] + [[r[0], type_label(r[1]), *r[2:]] for r in table[1:]] if table else [])
     return Sheet("EVIDENCE", rows, widths=[40, 12, 44, 30, 22, 80])
 
 
@@ -300,7 +300,7 @@ def raw_rows(ctx: AskContext) -> List[list]:
             f = registry.FIELDS.get(key)
             if f is None or isinstance(value, dict):
                 continue
-            out.append([f"{b.kind}.{key}", value, f.unit, f.kind, f.source, f.calc])
+            out.append([f"{b.kind}.{key}", value, f.unit, type_label(f.kind), f.source, f.calc])
         if b.kind == "weather":
             for s in b.sites:
                 tag = s.site_label
@@ -335,7 +335,7 @@ def _dictionary() -> Sheet:
     rows = [[Cell("Statuses", bold=True)], header("Status", "Meaning")]
     rows += [[Cell(s, bold=True, fill=FILLS[s]), m] for s, m in registry.STATUS_DEFINITIONS]
     rows += [[], [Cell("Fields", bold=True)], header("Key", "Label", "Unit", "Kind", "Source", "Calculation id", "Definition")]
-    rows += [[f.key, f.label, f.unit, f.kind, f.source, f.calc, f.definition] for f in registry.FIELDS.values()]
+    rows += [[f.key, f.label, f.unit, type_label(f.kind), f.source, f.calc, f.definition] for f in registry.FIELDS.values()]
     rows += [[], [Cell("Calculations", bold=True)],
              header("Id", "Name", "Formula", "Inputs", "Unit", "Source", "Threshold", "Interpretation")]
     rows += [[c.id, c.name, c.formula, c.inputs, c.unit, c.source, c.threshold, c.interpretation]

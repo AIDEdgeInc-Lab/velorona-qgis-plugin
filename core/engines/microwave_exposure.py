@@ -6,14 +6,15 @@ over from M1, generalized to work on any 2 selected 'site' features
 
 from __future__ import annotations
 
+import time
 from dataclasses import dataclass, field
-from typing import Dict
+from typing import Dict, Optional
 
 from aei_mw_exposure import LinkExposure, MicrowaveLink, MicrowaveSite, Provenance, calculate_exposure
 from aei_mw_exposure.providers import eccc
 from aei_mw_exposure.representativeness import WeatherRepresentativeness, assess_representativeness
 
-from .. import eccc_coverage, messages
+from .. import eccc_coverage, messages, weather_freshness, wording
 from ..features import feature_id_name, feature_to_latlon
 from ..presentation import history as weather_history
 from ..presentation import precip
@@ -56,6 +57,9 @@ class MicrowaveAnalysisResult:
     precipitation: Dict[str, precip.Precipitation] = field(default_factory=dict)
     # Seconds east of UTC for each site's model observation time (Open-Meteo reports site-local time); used only to store values with a UTC time.
     utc_offsets: Dict[str, int] = field(default_factory=dict)
+    # The older endpoint reading in UTC, and the sentence that withholds the verdict when it is not current (core/weather_freshness.py).
+    reading_utc: Optional[str] = None
+    withheld: Optional[str] = None
 
 
 def build_params(entries) -> dict:
@@ -92,7 +96,7 @@ def analyze_sites(site_a: MicrowaveSite, site_b: MicrowaveSite, params: dict,
                   link_provenance: Provenance = Provenance.USER_PROVIDED,
                   link_source: str = "Velorona QGIS plugin -- link parameters entered by user",
                   link_id: str = None, history_fetcher=weather_history.fetch_weather_history,
-                  provider=None) -> MicrowaveAnalysisResult:
+                  provider=None, now: Optional[float] = None) -> MicrowaveAnalysisResult:
     """The shared exposure + representativeness pass. Both the two-selected-
     sites path and the Fixed Service link path end up here, so there is one
     calculation, not two."""
@@ -125,7 +129,10 @@ def analyze_sites(site_a: MicrowaveSite, site_b: MicrowaveSite, params: dict,
             messages.text("E-WEATHER-FETCH-FAILED", site=", ".join(f"{site_id} ({weather_errors.get(site_id, 'unknown error')})" for site_id in missing))],
             transient=True)
 
-    exposure = calculate_exposure(link=link, weather_by_site=weather_by_site)
+    exposure = wording.observation_only(calculate_exposure(link=link, weather_by_site=weather_by_site))
+    offsets = getattr(provider, "utc_offsets", {})
+    reading_utc, withheld = weather_freshness.endpoint_reading(
+        [(weather_by_site[s.id].timestamp, offsets.get(s.id)) for s in (site_a, site_b)], time.time() if now is None else now)
 
     representativeness: Dict[str, WeatherRepresentativeness] = {}
     for site in (site_a, site_b):
@@ -168,6 +175,7 @@ def analyze_sites(site_a: MicrowaveSite, site_b: MicrowaveSite, params: dict,
         representativeness=representativeness, weather_errors=weather_errors, history=histories,
         precipitation=dict(getattr(provider, "precipitation", {})),
         utc_offsets=dict(getattr(provider, "utc_offsets", {})),
+        reading_utc=reading_utc, withheld=withheld,
     )
 
 
@@ -224,7 +232,7 @@ def _validate_endpoints(latlon_a, latlon_b, params: dict) -> None:
 
 
 def analyze_link_record(site_a_latlon, site_b_latlon, link_attrs: dict, params: dict,
-                        provider=None, history_fetcher=weather_history.fetch_weather_history) -> MicrowaveAnalysisResult:
+                        provider=None, history_fetcher=weather_history.fetch_weather_history, now: Optional[float] = None) -> MicrowaveAnalysisResult:
     """Weather exposure for a Fixed Service link, using the endpoints the link
     record itself carries. The pairing comes from the shared authorization in
     ISED's extract -- it is never inferred from proximity."""
@@ -241,5 +249,5 @@ def analyze_link_record(site_a_latlon, site_b_latlon, link_attrs: dict, params: 
         link_provenance=Provenance.DERIVED,
         link_source=(f"{labels.authorization} {authorization} -- endpoints and frequency from the "
                      "public record; polarization and fade margin are engine assumptions."),
-        link_id=str(authorization), provider=provider, history_fetcher=history_fetcher,
+        link_id=str(authorization), provider=provider, history_fetcher=history_fetcher, now=now,
     )

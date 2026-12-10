@@ -10,6 +10,7 @@ import os
 os.environ.setdefault("VELORONA_USA_PACK", "off")       # USA data is on by default (online); these suites are offline and about other things
 import sys
 import tempfile
+import time
 
 PLUGIN_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.dirname(PLUGIN_DIR))
@@ -29,7 +30,7 @@ from qgis.core import (  # noqa: E402
     QgsVectorLayer,
 )
 
-qgs = QgsApplication([], False)
+qgs = QgsApplication([], True)
 qgs.initQgis()
 
 RESULTS = []
@@ -185,12 +186,21 @@ import qgis.utils  # noqa: E402
 from velorona.core import elevation_source, provider_retry  # noqa: E402
 
 
-class _Bar:
+from qgis.gui import QgsMessageBar  # noqa: E402
+from qgis.PyQt.QtWidgets import QPushButton  # noqa: E402
+from velorona.core import limit_actions  # noqa: E402
+
+
+class _Bar(QgsMessageBar):
+    """The real message bar, recording what is pushed to it."""
+
     def __init__(self):
+        super().__init__()
         self.messages = []
 
-    def pushMessage(self, title, text, level=None, duration=None):
-        self.messages.append((title, text, level, duration))
+    def pushWidget(self, item, level=None, duration=0):
+        self.messages.append((item.title(), item.text(), level, duration, [b.text() for b in item.findChildren(QPushButton)], item))
+        return super().pushWidget(item, level, duration)
 
 
 class _Iface:
@@ -223,8 +233,25 @@ transient = [f for f in out_429.getFeatures() if f["transient"]] if out_429 is n
 shown = qgis.utils.iface.bar.messages
 check("the run finishes and keeps its output", ok and out_429 is not None and out_429.featureCount() == 4 and len(transient) >= 1, len(transient))
 check("one message bar warning, with the real count, that stays until dismissed",
-      len(shown) == 1 and shown[0][1] == f"{len(transient)} of 4 links not analysed. {B.LIMIT_CAUSE} Re-run in a minute."
+      len(shown) == 1 and shown[0][1] == f"{len(transient)} of 4 links not analysed. {B.LIMIT_WARNING}"
       and shown[0][2] == Qgis.MessageLevel.Warning and shown[0][3] == 0, shown)
+buttons = shown[0][4] if shown else []
+check("the warning offers a local DEM first and Velorona Map second", [b for b in buttons if b in (limit_actions.DEM_LABEL, limit_actions.MAP_LABEL)]
+      == [limit_actions.DEM_LABEL, limit_actions.MAP_LABEL], buttons)
+if shown:
+    opened, reopened = [], []
+    real_open = limit_actions.QDesktopServices.openUrl
+    limit_actions.QDesktopServices.openUrl = lambda url: opened.append(url.toString()) or True
+    import types  # noqa: E402
+    import qgis as qgis_package  # noqa: E402
+    qgis_package.processing = types.SimpleNamespace(execAlgorithmDialog=lambda *a: reopened.append(a))   # the Processing plugin is not loaded here
+    for button in shown[0][5].findChildren(QPushButton):
+        if button.text() in (limit_actions.DEM_LABEL, limit_actions.MAP_LABEL):
+            button.click()
+    check("'Open Velorona Map' only opens the Map's address", opened == ["https://map.velorona.ai/"], opened)
+    check("'Use a local DEM' reopens the batch dialog", reopened == [("velorona:terrain_clearance_batch", {})], reopened)
+    limit_actions.QDesktopServices.openUrl = real_open
+    del qgis_package.processing
 requests.get = fake_get
 elevation_source.reset_online_provider()
 qgis.utils.iface.bar.messages.clear()
@@ -232,6 +259,46 @@ ok, _r, _o, _ = run({INPUT: layer.id(), MAX_LINKS: 100, PAUSE: 0, OUTPUT: "memor
 check("no warning when every link is analysed", ok and not qgis.utils.iface.bar.messages)
 qgis.utils.iface, provider_retry._sleep = real_iface, real_sleep
 check("the pause between links defaults to 5 s", alg.parameterDefinition(PAUSE).defaultValue() == 5.0, alg.parameterDefinition(PAUSE).defaultValue())
+
+print("\n== a local DEM: no online elevation, no pause, no limit ==")
+from osgeo import gdal, osr  # noqa: E402
+import numpy  # noqa: E402
+from qgis.core import QgsRasterLayer  # noqa: E402
+from velorona.core.processing.terrain_batch import DEM  # noqa: E402
+
+dem_dir = tempfile.mkdtemp(prefix="velorona-batch-dem-")
+dem_path = os.path.join(dem_dir, "own_dem.tif")
+ds = gdal.GetDriverByName("GTiff").Create(dem_path, 200, 200, 1, gdal.GDT_Float32)
+ds.SetGeoTransform((-80.5, 0.01, 0, 45.5, 0, -0.01))
+srs = osr.SpatialReference()
+srs.ImportFromEPSG(4326)
+ds.SetProjection(srs.ExportToWkt())
+ds.GetRasterBand(1).WriteArray(numpy.full((200, 200), 100.0, dtype="float32"))
+ds.FlushCache()
+ds = None
+dem_layer = QgsRasterLayer(dem_path, "own_dem")
+QgsProject.instance().addMapLayer(dem_layer)
+
+
+def forbidden_get(url, params=None, timeout=None):
+    raise AssertionError("an online request was made although a local DEM was chosen: " + url)
+
+
+requests.get = forbidden_get
+elevation_source.reset_online_provider()
+with tempfile.TemporaryDirectory() as tmp:
+    out_dem = os.path.join(tmp, "dem.csv")
+    started = time.time()
+    ok, results, out_d, _ = run({INPUT: layer.id(), DEM: dem_layer.id(), MAX_LINKS: 100, PAUSE: 5, OUTPUT: "memory:", CSV: out_dem})
+    took = time.time() - started
+    rows_d = rows_of(out_d) if out_d is not None else {}
+    analysed = {k: v for k, v in rows_d.items() if k != "L-NOFREQ"}
+    check("every link is analysed from the raster", ok and len(analysed) == 3 and all(v["elevation_source"] == "Local DEM: own_dem.tif" for v in analysed.values()),
+          {k: (v["status"], v["elevation_source"]) for k, v in rows_d.items()})
+    check("the pause is skipped when nothing is fetched", took < 5, f"{took:.1f} s")
+    text = open(out_dem, encoding="utf-8").read() if os.path.exists(out_dem) else ""
+    check("the CSV says the heights came from the user's raster", "your own raster (Local DEM: own_dem.tif)" in text and "90 m surface model" not in text)
+requests.get = fake_get
 
 empty = make_layer(links=[], name="empty")
 ok, results, out_e, _ = run({INPUT: empty.id(), MAX_LINKS: 100, PAUSE: 0, OUTPUT: "memory:"})

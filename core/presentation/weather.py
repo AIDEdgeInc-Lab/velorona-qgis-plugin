@@ -18,7 +18,7 @@ from __future__ import annotations
 
 from typing import Dict, Optional
 
-from .. import eccc_coverage, evidence_record
+from .. import eccc_coverage, evidence_record, weather_freshness
 from . import history as hist
 from .model import (AT_RISK, CLEAR, CRITICAL, NO_DATA, NOT_DETERMINED, WATCH, Brief, Fact, SiteWeather, link_title,
                     exact, fmt, signed)
@@ -45,8 +45,10 @@ LEVEL_TEXT = {
 }
 
 
-def weather_status(exp) -> tuple:
-    """(status, one-line reason, plain answer) from a library LinkExposure."""
+def weather_status(exp, withheld: Optional[str] = None) -> tuple:
+    """(status, one-line reason, plain answer) from a library LinkExposure. ``withheld`` (the result's own) means the readings are not current."""
+    if exp is not None and withheld:
+        return (NO_DATA, withheld, weather_freshness.NOT_CURRENT)
     if exp is None:
         return (NO_DATA, "Live weather could not be retrieved for this link.",
                 "No answer: there is no weather data for this link.")
@@ -54,15 +56,15 @@ def weather_status(exp) -> tuple:
     margin = exp.link.fade_margin_db
     if fade >= margin:
         return (CRITICAL, f"Estimated rain fade ({fmt(fade)} dB) is larger than the fade margin ({fmt(margin, 0)} dB).",
-                "At the current rain rate the model estimates rain loss bigger than the link is designed to absorb.")
+                "At the model rain rate, the estimated rain loss is at or above the stated fade margin.")
     if exp.severity == "high":
         return (AT_RISK, f"Estimated rain fade ({fmt(fade)} dB) uses most of the {fmt(margin, 0)} dB fade margin.",
-                "Rain is likely to push this link close to its limit.")
+                "At the model rain rate, the estimated rain loss is at least 70% of the stated fade margin.")
     if exp.severity == "moderate":
         return (WATCH, f"Estimated rain fade ({fmt(fade)} dB) is a noticeable part of the {fmt(margin, 0)} dB fade margin.",
-                "Rain is starting to matter for this link, but it is not yet a likely capacity problem.")
+                "At the model rain rate, the estimated rain loss is 30% to 70% of the stated fade margin.")
     return (CLEAR, f"Estimated rain fade ({fmt(fade)} dB) is small compared with the {fmt(margin, 0)} dB fade margin.",
-            "Weather is not a meaningful concern for this link right now.")
+            "At the model rain rate, the estimated rain loss is below 30% of the stated fade margin.")
 
 
 def _site_weather(rep, label: str, point, p=None) -> SiteWeather:
@@ -117,7 +119,8 @@ def exposure_brief(mw, param_origins: Optional[dict] = None, weather_error: Opti
     link = exp.link
     att = exp.attenuation
     origins = param_origins or {}
-    status, reason, answer = weather_status(exp)
+    withheld, reading_utc = getattr(mw, "withheld", None), getattr(mw, "reading_utc", None)
+    status, reason, answer = weather_status(exp, withheld)
     location = f"{link.site_a.name} ↔ {link.site_b.name}"
     heading = link_title(getattr(link, "id", None), link.site_a.name, link.site_b.name)
 
@@ -151,9 +154,10 @@ def exposure_brief(mw, param_origins: Optional[dict] = None, weather_error: Opti
              + (f" ({fmt(other.rain_mm_h)} mm/h at {other.site_label})" if other and other.rain_mm_h is not None else ""),
              "Model-derived liquid rain; used as a stand-in for rain along the path"),
         Fact("Estimated rain fade", f"{fmt(att.predicted_attenuation_db)} dB",
-             f"link fade margin {fmt(link.fade_margin_db, 0)} dB", "Signal the rain is expected to remove"),
+             f"link fade margin {fmt(link.fade_margin_db, 0)} dB", "Estimated signal loss from the rain"),
         Fact("Fade margin remaining", f"{signed(fade_left)} dB", "fade margin minus estimated rain fade",
-             "Positive means the link can absorb it"),
+             "Positive means the estimated loss is below the margin"),
+        Fact("Weather reading", weather_freshness.reading_shown(reading_utc), weather_freshness.SHOWN_NOTE),
         Fact("Path", f"{fmt(att.path_length_km, 2)} km", f"{exact(link.frequency_ghz)} GHz, {link.polarization} polarization"),
     ]
     technical = [
@@ -194,7 +198,7 @@ def exposure_brief(mw, param_origins: Optional[dict] = None, weather_error: Opti
         caveats.append(f"{key}: {message}")
 
     inspect = ""
-    if status != CLEAR:
+    if status != CLEAR and not withheld:
         inspect = f"Check rain at {driver_name}"
         d = next((s for s in sites if s.site_label == driver_name), None)
         if d and d.site_point:
@@ -205,7 +209,7 @@ def exposure_brief(mw, param_origins: Optional[dict] = None, weather_error: Opti
 
     return Brief(
         kind="weather", title="Weather exposure", location=location, heading=heading, status=status, reason=reason,
-        answer=(answer + (" " + trend if trend else "")), key_facts=key_facts, technical=technical,
+        answer=(answer + (" " + trend if trend and not withheld else "")), key_facts=key_facts, technical=technical,
         evidence=evidence, changes=changes, sites=sites, caveats=caveats, inspect=inspect,
         data={
             "rain_rate_mm_h": exp.rain_rate_mm_h, "driver_site_id": driver_id, "driver_site": driver_name,
@@ -214,7 +218,7 @@ def exposure_brief(mw, param_origins: Optional[dict] = None, weather_error: Opti
             "path_length_km": att.path_length_km, "frequency_ghz": link.frequency_ghz,
             "polarization": link.polarization, "specific_attenuation_db_km": att.specific_attenuation_db_km,
             "effective_path_length_km": att.effective_path_length_km, "k": att.k, "alpha": att.alpha,
-            "history": histories, "site_names": labels,
+            "history": histories, "site_names": labels, "reading_utc": reading_utc, "withheld": withheld,
         },
     )
 

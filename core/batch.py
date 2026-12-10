@@ -196,7 +196,8 @@ def analyze_one(index: int, link: BatchLink, *, fallback_frequency_ghz: Optional
 
 def run_batch(links: Iterable[BatchLink], *, fallback_frequency_ghz: Optional[float] = None, max_links: int = DEFAULT_MAX_LINKS,
               build_params: Callable = None, analyze: Callable = None, progress: Optional[Callable[[int, int, BatchRow], None]] = None,
-              is_canceled: Optional[Callable[[], bool]] = None, pause_s: float = 0.0, sleep: Callable[[float], None] = time.sleep) -> BatchResult:
+              is_canceled: Optional[Callable[[], bool]] = None, pause_s: float = 0.0, sleep: Callable[[float], None] = time.sleep,
+              elevation_provider=None) -> BatchResult:
     """Runs every link (up to ``max_links``); the rest are reported NOT RUN, never silently dropped. The input links and their attributes are not modified."""
     links = list(links)
     if not isinstance(max_links, int) or isinstance(max_links, bool) or not 1 <= max_links <= HARD_MAX_LINKS:
@@ -206,6 +207,11 @@ def run_batch(links: Iterable[BatchLink], *, fallback_frequency_ghz: Optional[fl
     if build_params is None or analyze is None:
         bp, an = _defaults()
         build_params, analyze = build_params or bp, analyze or an
+    if elevation_provider is not None:          # a local DEM: nothing is asked of the online service
+        online = analyze
+
+        def analyze(*args):
+            return online(*args, elevation_provider=elevation_provider)
     started = datetime.now(timezone.utc).isoformat()
     rows: List[BatchRow] = []
     canceled = False
@@ -236,34 +242,49 @@ _CSV_INPUT_KEYS = ("site_a_lat", "site_a_lon", "site_a_height_m", "site_b_lat", 
 
 # The one cause line for the elevation limit; the batch help, README and batch guide quote it (tests/test_batch_warning.py checks they match).
 LIMIT_CAUSE = "Elevation service limit reached (Open-Meteo free tier, counted per point). Long links use many points."
+LIMIT_ADVICE = "Try again later, or use a local DEM for large batches."
+LIMIT_WARNING = f"{LIMIT_CAUSE} {LIMIT_ADVICE}"
+_LIMIT = "the elevation service limit was reached"
 # (phrase in the row's own reason, what to say, what to do) -- the phrases are the library's and provider_retry's wording
 _TRANSIENT_CAUSES = (
-    ("daily request limit", "the elevation service's daily limit was reached", "Re-run after 00:00 UTC."),
-    ("rate-limiting requests", "the elevation service limit was reached", "Re-run in a minute."),
-    ("server error", "the elevation service answered a server error", "Re-run later."),
-    ("could not be reached", "the elevation service could not be reached", "Check the connection and re-run."),
-    ("", "of a temporary elevation service failure", "Re-run later."),
+    ("daily request limit", _LIMIT),
+    ("rate-limiting requests", _LIMIT),
+    ("server error", "the elevation service answered a server error"),
+    ("could not be reached", "the elevation service could not be reached"),
+    ("", "of a temporary elevation service failure"),
 )
+
+
+def is_limit_reason(reason: str) -> bool:
+    """True when a NO DATA reason says the online elevation service refused for a rate or daily limit."""
+    return next(cause for phrase, cause in _TRANSIENT_CAUSES if phrase in str(reason)) == _LIMIT
+
+
+def _transient_causes(batch: BatchResult) -> dict:
+    counts: dict = {}
+    for row in batch.rows:
+        if row.status == NO_DATA and row.transient:
+            cause = next(c for phrase, c in _TRANSIENT_CAUSES if phrase in row.reason)
+            counts[cause] = counts.get(cause, 0) + 1
+    return counts
+
+
+def hit_limit(batch: BatchResult) -> bool:
+    return _LIMIT in _transient_causes(batch)
 
 
 def transient_warning(batch: BatchResult) -> str:
     """The end-of-run warning when links ended NO DATA for a reason that may pass (transient=True); "" when none did."""
-    counts: dict = {}
-    for row in batch.rows:
-        if row.status == NO_DATA and row.transient:
-            _phrase, cause, advice = next(c for c in _TRANSIENT_CAUSES if c[0] in row.reason)
-            key = (cause, advice)
-            counts[key] = counts.get(key, 0) + 1
+    counts = _transient_causes(batch)
     if not counts:
         return ""
     n, total = sum(counts.values()), len(batch.rows)
     head = f"{n} of {total} link{'' if total == 1 else 's'} not analysed"
-    if len(counts) > 1:
-        return f"{head}: " + "; ".join(f"{k} because {c}" for (c, _a), k in counts.items()) + ". Re-run later."
-    (cause, advice), = counts
-    if cause == "the elevation service limit was reached":
-        return f"{head}. {LIMIT_CAUSE} {advice}"
-    return f"{head}: {cause}. {advice}"
+    if list(counts) == [_LIMIT]:
+        return f"{head}. {LIMIT_WARNING}"
+    if len(counts) == 1:
+        return f"{head}: {next(iter(counts))}. Try again later."
+    return f"{head}: " + "; ".join(f"{k} because {c}" for c, k in counts.items()) + ". Try again later."
 
 
 class CsvInputError(ValueError):
@@ -361,6 +382,12 @@ def _cell(value):
     return value
 
 
+def _elevation_line(batch: BatchResult) -> str:
+    own = sorted({str(r.elevation_source) for r in batch.rows if r.elevation_source and r.elevation_source != pterrain.ELEVATION_SOURCE})
+    what = f"heights from your own raster ({'; '.join(own)})" if own else "a 90 m surface model that may include canopy and rooftops"
+    return f"Geometry and DEM only: {what}. Not an outage prediction and not a field measurement."
+
+
 def batch_to_csv(batch: BatchResult) -> str:
     """The batch as a CSV: a '# ' preamble (product, libraries, convention, what a row means, counts), then one row per link with the columns above."""
     counts = batch.counts()
@@ -384,7 +411,7 @@ def batch_to_csv(batch: BatchResult) -> str:
         *inputs,
         "Status: CLEAR/WATCH/AT RISK/CRITICAL = terrain result (WATCH = clearance ratio below a provisional 1.3, not validated); NO DATA = a required input is missing or invalid, "
         "or elevation data was unavailable (reason given; nothing guessed); ERROR = unexpected failure for that link (type and message given); NOT RUN = not attempted (limit or cancel).",
-        "Geometry and DEM only: a 90 m surface model that may include canopy and rooftops. Not an outage prediction and not a field measurement.",
+        _elevation_line(batch),
         *identity_lines(decision=True),
         f"Batch: {len(batch.rows)} link(s); " + ", ".join(f"{s} {counts[s]}" for s in ALL_STATUSES if counts[s]) + (" -- run cancelled" if batch.canceled else ""),
         f"Limit per run: {batch.max_links}. Started {batch.started_utc}; finished {batch.finished_utc}.",

@@ -24,7 +24,15 @@ obstruction location than in 2.0.4.**
   near-antenna note also appears on an AT RISK verdict.
 - A licence that files more than one antenna height says so. An FCC height of exactly 6.1 m is noted as a possible form default.
 
-- The elevation service limits terrain points per minute: a batch can leave links NO DATA (HTTP 429). Velorona now warns at the end of the run; re-run in a minute (heights already fetched are cached while QGIS stays open). The pause between links now defaults to 5 s.
+- **Batch: local DEM.** The batch can read an elevation raster from your project, as single-link analysis already could: no online elevation
+  requests and no pause.
+- **The elevation service limit** (Open-Meteo free tier, counted per point) is now explained: the batch ends with a message-bar warning that
+  says how many links were not analysed, and a refused single analysis says why. Both offer **Use a local DEM** and **Open Velorona Map**.
+  The batch pause now defaults to 5 s.
+- **A weather verdict needs a current rain reading**, as in Velorona Map. If either endpoint reading is older than 2 hours, has no time, or
+  is more than 1 hour ahead of your clock, the status is NO DATA. The numbers are still shown, with the reading time.
+- **Result sentences state the numbers only** and no longer predict consequences ("link is unlikely to perform reliably" and similar are
+  gone). The evidence type "Inferred" is shown as "Rule-based" on screen and in Excel; the CSV keeps "Inferred".
 
 ### Fixed
 - The critical point, its coordinates and the "Inspect" line name the point that decided the verdict, not a lower point next to an antenna.

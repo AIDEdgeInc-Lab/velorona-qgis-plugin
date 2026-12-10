@@ -140,6 +140,7 @@ def fake_analyze(site_a, site_b, data, params, **kw):
             state["running"] -= 1
 
 
+real_analyze = me.analyze_link_record
 me.analyze_link_record = fake_analyze
 
 
@@ -222,6 +223,78 @@ check("a deterministic input problem is stated with its reason", invF.exposure i
 nF = len(calls); gates.clear()
 invF2 = select(F); release(F); settle()
 check("... and is not remembered as an outage (asked again, same reason)", len(calls) == nF + 1 and "moment ago" not in (invF2.weather_error or ""))
+
+print("== 3b. evidence standard Stage 1: an old reading withholds the verdict, in the panel and in the exports ==")
+from datetime import datetime, timedelta, timezone  # noqa: E402
+
+me.analyze_link_record = real_analyze
+me.eccc.find_nearest_station = lambda *a, **k: None
+me.eccc.get_radar_precipitation = lambda *a, **k: None
+
+
+def provider_at(age_hours):
+    stamp = (datetime.now(timezone.utc) - timedelta(hours=age_hours)).strftime("%Y-%m-%dT%H:%M")
+
+    class Reply:
+        def raise_for_status(self):
+            pass
+
+        def json(self):
+            return {"utc_offset_seconds": 0, "current": {"time": stamp, "interval": 900, "precipitation": 10.0, "rain": 10.0, "showers": 0.0,
+                                                          "snowfall": 0.0, "weather_code": 65, "temperature_2m": 5.0, "wind_speed_10m": 5.0}}
+
+    return me.TypedPrecipitationProvider(get=lambda url, params=None, timeout=None: Reply())
+
+
+def no_history(*a, **k):
+    raise RuntimeError("not part of this test")
+
+
+def shown_for(age_hours):
+    investigation = select(A)
+    release(A)
+    settle()
+    investigation = plugin.dock._result
+    investigation.exposure = real_analyze(investigation.entry.site_a_point, investigation.entry.site_b_point, investigation.entry.data,
+                                          me.build_link_params(investigation.entry.data)[0], provider=provider_at(age_hours), history_fetcher=no_history)
+    investigation.weather_pending, investigation.weather_error = False, None
+    plugin._show_result(investigation)
+    qgs.processEvents()
+    return investigation, plugin.dock.browser.toPlainText()
+
+
+old_inv, old_text = shown_for(5)
+check("an old reading: the panel says NO DATA and why", "NO DATA" in old_text and "Weather reading" in old_text and "h old (" in old_text and "Weather verdict withheld." in old_text, old_text[-900:])
+from velorona.core.export import result_to_csv, result_to_xlsx  # noqa: E402
+csv_text = result_to_csv(old_inv)
+check("... and so does the evidence CSV, with the reading time", "Weather reading time" in csv_text and "NO DATA -- Reading " in csv_text and "Not determined -- Reading " in csv_text)
+check("... and the Excel workbook is still written", result_to_xlsx(old_inv)[:2] == b"PK")
+new_inv, new_text = shown_for(0)
+check("a current reading keeps the verdict and shows the reading time", "Weather verdict withheld." not in new_text and "Weather reading" in new_text and "UTC" in new_text, new_text[-900:])
+
+print("== 3c. terrain at the elevation limit: why, a local DEM first, Velorona Map second ==")
+from velorona.core import batch as batch_core, limit_actions  # noqa: E402
+
+limited = validation.NoDataError("terrain", ["elevation request failed (T1): the elevation service is rate-limiting requests (HTTP 429)"], transient=True)
+box, dem_button, map_button = plugin._limit_box(limited)
+check("the box states the limit in the agreed words", batch_core.LIMIT_WARNING in box.text(), box.text())
+check("its buttons are 'Use a local DEM' (default) and 'Open Velorona Map'",
+      (dem_button.text(), map_button.text()) == (limit_actions.DEM_LABEL, limit_actions.MAP_LABEL) and box.defaultButton() is dem_button)
+offered, errors_before = [], len(warnings)
+plugin._offer_after_limit = lambda exc, retry: offered.append(exc)
+
+
+def refuse():
+    raise limited
+
+
+plugin._run_in_background("terrain clearance", refuse, lambda r: None, retry_with_dem=lambda: None)
+end = time.time() + 30
+while time.time() < end and plugin._analysis_task is not None:
+    qgs.processEvents()
+    time.sleep(0.02)
+qgs.processEvents()
+check("a refused terrain analysis gets that box, not the plain error", offered == [limited] and len(warnings) == errors_before, (offered, warnings[errors_before:]))
 
 print("== 4. nothing left behind ==")
 check("no task is left running", plugin._link_weather_task is None and plugin._link_weather_wanted is None)

@@ -40,6 +40,7 @@ from .core import dependencies, inspector
 from .core.inspector import feature_to_entry
 from .core.layers import LIFECYCLE_EVIDENCE, PUBLIC_RECORDS_DISCLOSURE
 from .core.sources import satellite_feed, space_public, terrestrial_public
+from .core import batch as batch_core, limit_actions
 from .core import elevation_source, history_capture, history_store, history_view, local_dem
 from .core.validation import NoDataError
 from .core.viewport_cache import FAILED, MISS, ViewportCache
@@ -1689,7 +1690,8 @@ class VeloronaPlugin:
         except Exception as exc:
             self._error(f"Analysis failed:\n{exc}")
             return
-        self._run_in_background("terrain clearance", lambda: terrestrial.analyze_prepared(prep, values, provider), self._on_terrain_done)
+        self._run_in_background("terrain clearance", lambda: terrestrial.analyze_prepared(prep, values, provider), self._on_terrain_done,
+                                retry_with_dem=self.run_terrestrial)
 
     def _run_terrestrial_for_link(self, layer, feature):
         """Terrain clearance for ONE selected Fixed Service link (Canada or USA): the record's own endpoints, and its highest published
@@ -1710,7 +1712,8 @@ class VeloronaPlugin:
         if provider is False:
             return
         data, point_a, point_b = entry.data, entry.site_a_point, entry.site_b_point
-        self._run_in_background("terrain clearance", lambda: terrestrial.analyze_link_record(data, point_a, point_b, values, provider), self._on_terrain_done)
+        self._run_in_background("terrain clearance", lambda: terrestrial.analyze_link_record(data, point_a, point_b, values, provider), self._on_terrain_done,
+                                retry_with_dem=lambda: self._run_terrestrial_for_link(layer, feature))
 
     def _terrain_dialog(self, title: str, defaults: dict):
         """The terrain parameter dialog with the elevation-source choice: online by default, or any single-band raster of the project (needs the
@@ -1732,7 +1735,7 @@ class VeloronaPlugin:
         self._update_terrain_layer(result)
         self._show_result(result)
 
-    def _run_in_background(self, what: str, compute, on_result) -> None:
+    def _run_in_background(self, what: str, compute, on_result, retry_with_dem=None) -> None:
         """Runs an analysis in a QgsTask worker, so a (possibly retried) network request never blocks the interface. Everything that touches
         QGIS (dialogs, the raster clone, layers, the result panel) happens in the GUI thread: before the task starts, or in ``on_result`` /
         the error report after it finishes. One analysis of this kind at a time; progress shows in the QGIS task manager."""
@@ -1746,6 +1749,10 @@ class VeloronaPlugin:
         def finished(exception, result=None):
             self._analysis_task = None
             if exception is not None:
+                if (retry_with_dem is not None and isinstance(exception, NoDataError) and exception.transient
+                        and batch_core.is_limit_reason("; ".join(exception.reasons))):
+                    self._offer_after_limit(exception, retry_with_dem)
+                    return
                 kind = "NO DATA" if isinstance(exception, NoDataError) else "Analysis failed"
                 self._error(f"{kind}:\n{exception}")
                 return
@@ -1754,6 +1761,24 @@ class VeloronaPlugin:
         task = QgsTask.fromFunction(f"Velorona: {what}", work, on_finished=finished)
         self._analysis_task = task
         QgsApplication.taskManager().addTask(task)
+
+    def _limit_box(self, exception):
+        """The box for a terrain analysis the elevation service refused: why, then "Use a local DEM" (primary) or "Open Velorona Map"."""
+        box = QMessageBox(QMessageBox.Icon.Warning, "Velorona", f"NO DATA\n\n{batch_core.LIMIT_WARNING}", QMessageBox.StandardButton.Close, self.iface.mainWindow())
+        box.setInformativeText(limit_actions.DEM_HOW)
+        box.setDetailedText(str(exception))
+        dem = box.addButton(limit_actions.DEM_LABEL, QMessageBox.ButtonRole.AcceptRole)
+        open_map = box.addButton(limit_actions.MAP_LABEL, QMessageBox.ButtonRole.ActionRole)
+        box.setDefaultButton(dem)
+        return box, dem, open_map
+
+    def _offer_after_limit(self, exception, retry_with_dem) -> None:
+        box, dem, open_map = self._limit_box(exception)
+        box.exec()
+        if box.clickedButton() is dem:
+            retry_with_dem()
+        elif box.clickedButton() is open_map:
+            limit_actions.open_map()
 
     # -- USA (FCC ULS) data pack ----------------------------------------------------------------------------------------
 

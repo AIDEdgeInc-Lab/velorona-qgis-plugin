@@ -149,3 +149,8 @@ def link_title(authorization, site_a: str = "Site A", site_b: str = "Site B", ar
     if auth.lower() in _NO_AUTHORIZATION or len(auth) > 40:
         return pair
     return f"{auth} \u00b7 {pair}"
+
+
+def type_label(kind: str) -> str:
+    """What the screen and the Excel workbook call an evidence type, as Velorona Map does. Display only: the stored value and the CSV keep "Inferred"."""
+    return "Rule-based" if kind == "Inferred" else kind

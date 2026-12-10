@@ -17,6 +17,7 @@ Coupling (documented, not hidden):
   hourly-history fetcher raises (history is context only, not a decision input -- microwave_exposure.py).
 """
 import csv, io, json, os, sys, types
+from datetime import datetime, timezone
 from types import SimpleNamespace
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -137,7 +138,7 @@ def weather_stage(fx):
         def __init__(self, body): self.body = body
         def raise_for_status(self):
             if self.body is None: raise rq_exc.HTTPError(w["error"])
-        def json(self): return {"current": self.body}
+        def json(self): return {"utc_offset_seconds": 0, "current": self.body}
 
     def get(url, params=None, timeout=None):
         if "api.open-meteo.com/v1/forecast" not in url: raise RuntimeError("unexpected URL in parity run: " + url)
@@ -150,13 +151,16 @@ def weather_stage(fx):
     origins = {"frequency_ghz": (L["frequency_origin"], "fixture"), "polarization": ("Assumed", "fixture"), "fade_margin_db": ("Assumed", "fixture")}
 
     def no_history(*args, **kw): raise RuntimeError("history is not part of the parity fixture")
+    # The fixture's readings are fixed in time: the clock is set to the newer one, so the staleness rule does not apply here (parity/stage1 tests it).
+    now = 0.0 if w["mode"] == "error" else max(datetime.fromisoformat(x["open_meteo_current"]["time"]).replace(tzinfo=timezone.utc).timestamp()
+                                                 for x in w["sites"].values())
     saved = (mw.eccc.find_nearest_station, mw.eccc.get_radar_precipitation)
     mw.eccc.find_nearest_station = lambda *x, **k: None
     mw.eccc.get_radar_precipitation = lambda *x, **k: None
     try:
         try:
             res = mw.analyze_link_record((a["lat"], a["lon"]), (b["lat"], b["lon"]), {"authorization_number": fx["id"], "source": src}, params,
-                                         provider=mw.TypedPrecipitationProvider(get=get), history_fetcher=no_history)
+                                         provider=mw.TypedPrecipitationProvider(get=get), history_fetcher=no_history, now=now)
         except NoDataError as exc:
             return {"noData": exc.reasons, "native_status": "NO DATA", "via": "core.engines.microwave_exposure.analyze_link_record()"}
         except Exception as exc:
