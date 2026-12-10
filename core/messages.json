@@ -233,7 +233,7 @@
    "what_to_do": "Wait a few seconds.",
    "recheck": "The message clears when the result opens.",
    "source": [
-    "app.js:2427"
+    "app.js:2472"
    ]
   },
   {
@@ -257,8 +257,8 @@
    "what_to_do": "Zoom in again (the US pack loads at zoom 8 or closer) or reload.",
    "recheck": "Zoom out and in.",
    "source": [
-    "app.js:1386",
-    "app.js:2489"
+    "app.js:1412",
+    "app.js:2534"
    ]
   },
   {
@@ -270,7 +270,7 @@
    "what_to_do": "Switch My Data on under Data sources.",
    "recheck": "The link appears on the map.",
    "source": [
-    "app.js:2068"
+    "app.js:2113"
    ]
   },
   {
@@ -282,7 +282,7 @@
    "what_to_do": "Relax Operator/Search, Frequency or Select Area, or check more layers.",
    "recheck": "Records appear as soon as something matches.",
    "source": [
-    "app.js:2347"
+    "app.js:2392"
    ]
   },
   {
@@ -294,7 +294,7 @@
    "what_to_do": "Clear the search.",
    "recheck": "All sources are listed again.",
    "source": [
-    "app.html:93"
+    "app.html:95"
    ]
   },
   {
@@ -337,12 +337,12 @@
    "id": "I-SELECT-HINT",
    "level": "info",
    "area": "Selection",
-   "short_text": "Click a feature to select it. Shift-click a second feature",
+   "short_text": "Shift-click a second feature",
    "meaning": "How to start an analysis.",
    "what_to_do": "Click a site or link; Shift-click a second one.",
    "recheck": "The Analyze button lights up when the selection is valid.",
    "source": [
-    "app.html:389"
+    "app.html:391"
    ]
   },
   {
@@ -620,7 +620,7 @@
    "what_to_do": "Use Export CSV to keep a copy; Clear my history to delete them.",
    "recheck": "–",
    "source": [
-    "app.html:488"
+    "app.html:490"
    ]
   },
   {
@@ -705,7 +705,7 @@
    "what_to_do": "Ask about the selected links as they are now, or ask what changed in the last few hours.",
    "recheck": "–",
    "source": [
-    "agent.js:29"
+    "agent.js:37"
    ]
   },
   {
@@ -717,7 +717,7 @@
    "what_to_do": "Use the licensee shown in the Source record.",
    "recheck": "–",
    "source": [
-    "agent.js:31"
+    "agent.js:39"
    ]
   },
   {
@@ -729,7 +729,7 @@
    "what_to_do": "Ask what changed in the last few hours, or what a value was N hours ago.",
    "recheck": "–",
    "source": [
-    "agent.js:33"
+    "agent.js:41"
    ]
   },
   {
@@ -757,18 +757,6 @@
    ]
   },
   {
-   "id": "I-HELP-CLUSTER",
-   "level": "info",
-   "area": "Help",
-   "short_text": "A numbered circle groups nearby points of one layer",
-   "meaning": "Dense layers are grouped to stay readable.",
-   "what_to_do": "Zoom in to separate the points.",
-   "recheck": "–",
-   "source": [
-    "app.html:96"
-   ]
-  },
-  {
    "id": "I-HELP-FILTER-BLANK",
    "level": "info",
    "area": "Help",
@@ -777,7 +765,7 @@
    "what_to_do": "Leave a box empty to remove that bound.",
    "recheck": "–",
    "source": [
-    "app.html:295"
+    "app.html:297"
    ]
   },
   {
@@ -789,7 +777,7 @@
    "what_to_do": "Hover a point, or zoom in.",
    "recheck": "–",
    "source": [
-    "app.html:320"
+    "app.html:322"
    ]
   },
   {
@@ -801,7 +789,7 @@
    "what_to_do": "Download the template, fill it, and import.",
    "recheck": "Import again after fixing the rows.",
    "source": [
-    "app.html:436"
+    "app.html:438"
    ]
   },
   {
