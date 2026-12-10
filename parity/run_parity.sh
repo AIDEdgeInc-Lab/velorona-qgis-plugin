@@ -24,4 +24,5 @@ node "$MAP_REPO/parity/runner_map.js" $FIX > "$OUT/map.json"
 $PY "$HERE/runner_qgis.py" $FIX > "$OUT/qgis.json" 2>/dev/null
 $PY "$MAP_REPO/parity/compare.py" "$OUT/map.json" "$OUT/qgis.json" "$HERE/fixtures" "$OUT/PARITY_REPORT.md" 2>/dev/null
 $PY "$HERE/check_accepted_divergences.py" "$OUT/PARITY_REPORT.json"
+"$PY" "$HERE/sampling/run.py" "$MAP_REPO"     # long paths: each product chooses its own sample points
 echo "report: $OUT/PARITY_REPORT.md"

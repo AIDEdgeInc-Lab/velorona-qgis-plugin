@@ -29,3 +29,7 @@ REAL: link id, endpoint coordinates, published frequencies. SYNTHETIC: terrain (
 The weather expectations in the fixtures were recomputed by the Map workstream from the ITU-R P.838-3 equations (Map commit `d2090c3`: new `ca-rain-{6,7,8,11}ghz`, `us-rain-*`, `sb2-*` fixtures). They match only an
 `aei-microwave-link-exposure` that reproduces the Recommendation (0.2.0+). `run_parity.sh` refuses to run against an older one (exit 3). Negative control (OBSERVED): with 0.1.5 the harness reports 96 problems;
 with 0.2.0 built from the library repo (`4b13f64`): 68 fixtures, 1,414 stage comparisons, 0 non-MATCH.
+
+## Long-path sampling (parity/sampling/)
+
+The fixtures above carry their sample points, so they cannot notice a product that samples too coarsely. `parity/sampling/run.py <MAP_REPO>` gives both products only a ground profile (SYNTHETIC, over the real endpoints and heights of one public FCC record) and lets each choose its points through its own analysis entry point. It fails if the status, the qualifiers, the sample count or the obstruction differ. Run by `tools/gate.sh` and `run_parity.sh`.
