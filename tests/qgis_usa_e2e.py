@@ -242,6 +242,12 @@ try:
     dlg2 = ParamDialogReal(iface.mainWindow(), "probe", terrestrial.PARAM_SPEC,
                            {"site_a_height_m": 30.0, "site_b_height_m": 30.0, "frequency_ghz": 500.0})
     check("an untouched out-of-range default is still refused, not clamped", [b[0] for b in dlg2.out_of_range()] == ["Frequency"])
+    dlg3 = ParamDialogReal(iface.mainWindow(), "probe", terrestrial.PARAM_SPEC, terrestrial.build_link_params({"frequencies_mhz": "11000"})[0])
+    check("a link without record heights asks for both: 'height needed', no number pre-filled",
+          dlg3._widgets["site_a_height_m"].text() == "height needed" and dlg3.values()["site_a_height_m"] is None and dlg3.values()["site_b_height_m"] is None
+          and [b[0] for b in dlg3.out_of_range()] == ["Site A antenna height", "Site B antenna height"], str(dlg3.out_of_range()))
+    dlg3._widgets["site_a_height_m"].setValue(25.0)
+    check("a typed height is returned; the other is still needed", dlg3.values()["site_a_height_m"] == 25.0 and len(dlg3.out_of_range()) == 1)
 
     print("\n== the pack source lives in the project, not in the QGIS settings; the environment is the fallback ==")
     check("source is stored as a project entry", QgsProject.instance().readEntry(USA_PACK_SCOPE, USA_PACK_KEY, "")[0] == pack_dir)
@@ -599,6 +605,39 @@ try:
     check("zooming in to a drawable view replaces the overview with the detailed records", overview.featureCount() == 0
           and find(layer_helpers.SOURCE_US_LINKS).featureCount() == 2)
     _usa.UsaPackProvider.load_bbox = _orig
+
+    print("\n== a server that wants a sign-in is loud and honest (map.velorona.ai answers 401 not_signed_in) ==")
+    import threading
+    from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+    class _Refuse(BaseHTTPRequestHandler):
+        def do_GET(self):
+            self.send_response(401)
+            self.end_headers()
+            self.wfile.write(b'{"error":"not_signed_in"}')
+
+        def log_message(self, *a):
+            pass
+
+    server = ThreadingHTTPServer(("127.0.0.1", 8830), _Refuse)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    set_source("http://127.0.0.1:8830/data/us/")
+    plugin3._usa_provider, plugin3._usa_loaded_window, plugin3._usa_retry_after = None, None, 0.0
+    _reset_messages()
+    set_view(-100.0, 35.0, -99.0, 35.9)
+    plugin3._refresh_usa_view()
+    told = [m for m in messages() if "requires a sign-in" in m]
+    check("moving the map shows one warning that says why and what to do", len(told) == 1 and "local US pack" in told[0] and "401" in told[0], str(messages()))
+    _reset_messages()
+    plugin3._usa_retry_after = 0.0
+    plugin3._refresh_usa_view()
+    check("it is not repeated on every pan", not [m for m in messages() if "requires a sign-in" in m], str(messages()))
+    shown = []
+    plugin3._error = shown.append
+    plugin3.load_usa_view()
+    check("an explicit load always says it", len(shown) == 1 and "requires a sign-in" in shown[0], str(shown))
+    server.shutdown()
+    server.server_close()
     plugin3.unload()
 finally:
     pass
