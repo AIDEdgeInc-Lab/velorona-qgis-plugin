@@ -171,5 +171,5 @@ def test_details_state_where_a_link_record_run_got_its_heights_and_frequency():
 def test_two_site_run_without_origins_keeps_the_user_wording():
     brief = T.terrain_brief(terrain_result())
     facts = {f.label: f for f in brief.technical}
-    assert "entered by the user" in facts["Analysis frequency"].comparison
-    assert "entered by the user" in facts["Antenna height A"].comparison
+    assert "entered by you" in facts["Analysis frequency"].comparison
+    assert "entered by you" in facts["Antenna height A"].comparison

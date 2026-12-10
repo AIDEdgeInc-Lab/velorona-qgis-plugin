@@ -197,7 +197,7 @@ def terrain_brief(result) -> Brief:
         Fact("Calculation", "aei_link_clearance.analyze_link (ITU-R P.530 Fresnel zone, earth-curvature adjusted)"),
         Fact("Site A source", result.site_a_source),
         Fact("Site B source", result.site_b_source),
-        Fact("Frequency source", "Entered by the user in the analysis dialog (not taken from licence data)"),
+        Fact("Frequency source", frequency_origin_text(result)),
     ]
     caveats = [
         CRITICAL_POINT_DEFINITION,
@@ -256,7 +256,7 @@ def frequency_origin_text(result) -> str:
     found = getattr(result, "frequency_origin", None)
     if found:
         return f"{found[0].lower()}: {found[1]}"
-    return "entered by the user (default shown, user-confirmed)"
+    return "assumed: entered by you in the analysis dialog"
 
 
 def profile_rows(r) -> list:

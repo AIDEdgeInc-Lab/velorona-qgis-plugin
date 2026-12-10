@@ -37,7 +37,6 @@ from qgis.PyQt.QtWidgets import (
     QWidget,
 )
 
-from ..core.presentation.terrain import heights_by_user
 from ..core.terrain_rules import near_site_text
 from ..core import attribution, eccc_coverage, elevation_source, messages
 from ..core.export import NotExportable, result_to_csv, result_to_xlsx
@@ -46,7 +45,7 @@ from ..core.export import _precip_note
 from ..core.presentation.model import exact
 from ..core.record_source import is_fcc
 from ..core.presentation import freshness
-from ..core.presentation.terrain import ratio_meaning, ratio_value, terrain_explanation
+from ..core.presentation.terrain import frequency_origin_text, heights_by_user, ratio_meaning, ratio_value, terrain_explanation
 from ..core.presentation.workbook import context_for
 from . import charts, operational_view, theme
 from .records_table import VeloronaRecordsTable
@@ -541,13 +540,17 @@ def _render_terrestrial(result) -> str:
         f"<p class='src'>Site A: {_esc(result.site_a_source)}. Site B: {_esc(result.site_b_source)}. "
         f"Height A: {exact(result.site_a_height_m)} m ({height_a_note}). "
         f"Height B: {exact(result.site_b_height_m)} m ({height_b_note}). "
-        f"Frequency: {exact(r.frequency_ghz)} GHz (entered by user via analysis dialog, not sourced from license data).</p>"
+        f"Frequency: {exact(r.frequency_ghz)} GHz ({_esc(frequency_origin_text(result))}).</p>"
     )
 
     observed = (
         _field_row("Distance (km)", f"{r.distance_km:.2f}") + _field_row("Bearing", f"{r.bearing_deg:.1f}°")
-        + _field_row("Frequency (GHz)", exact(r.frequency_ghz))
     )
+    # Frequency is listed under what it is: Observed only when it is the licence record's own value.
+    frequency_row = _field_row("Frequency (GHz)", exact(r.frequency_ghz), frequency_origin_text(result))
+    from_record = (getattr(result, "frequency_origin", None) or ("Assumed",))[0] == "Observed"
+    if from_record:
+        observed += frequency_row
     # Elevation is a reference dataset (the online Copernicus DEM or the raster the user chose), never typed Observed.
     reference = _field_row("Elevation samples", f"{len(r.profile)} points along path ({'Open-Meteo Elevation API, Copernicus DEM GLO-90' if elevation_source.is_online(result) else elevation_source.source_of(result)})")
     calculated = (
@@ -564,6 +567,7 @@ def _render_terrestrial(result) -> str:
         f"<h3>{_esc(r.link_id)} {badge}</h3>"
         + source_note
         + _section_html("Observed", observed)
+        + ("" if from_record else _section_html("Assumed", frequency_row))
         + _section_html("Reference data (DEM)", reference)
         + _section_html("Calculated", calculated)
         + _section_html("Inferred", inferred)

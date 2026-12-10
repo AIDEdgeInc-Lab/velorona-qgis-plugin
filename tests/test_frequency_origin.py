@@ -26,6 +26,8 @@ from core import evidence_record, export  # noqa: E402
 from core import record_source as RS  # noqa: E402
 from core.engines import microwave_exposure as MW  # noqa: E402
 from core.engines import terrestrial as TR  # noqa: E402
+from core.presentation import terrain as PT  # noqa: E402
+from xlsx_reader import read_workbook  # noqa: E402
 
 A, B = (43.70, -79.40), (43.80, -79.20)
 PARAMS = {"site_a_height_m": 30.0, "site_b_height_m": 30.0, "frequency_ghz": 6.22689}
@@ -95,7 +97,7 @@ def test_record_frequency_unchanged_is_observed_in_the_terrain_export():
 def test_record_frequency_overridden_is_assumed_and_says_so():
     res = run(CA, 7.0)
     row = table(export.result_to_csv(res))["Frequency"]
-    assert row[1] == "Assumed" and "6.22689" in row[5] and "7" in row[3]
+    assert row[1] == "Assumed" and "6.22689" in row[2] and "7" in row[3]
 
 
 def test_us_record_frequency_is_observed_with_the_fcc_prefix():
@@ -309,3 +311,43 @@ def test_the_reference_rows_are_the_documents_table_5():
     for f, (kh, ah, kv, av) in rain_check.TABLE5.items():
         c = R.coeff(f)
         assert abs(c["kH"] / kh - 1) < 2e-3 and abs(c["kV"] / kv - 1) < 2e-3 and abs(c["aH"] - ah) < 2e-3 * ah and abs(c["aV"] - av) < 2e-3 * av
+
+
+# --- 2.1.0: one frequency source on screen, in the evidence CSV and in the workbook -----------------------------------------------
+
+def _everywhere(res):
+    """The frequency source as the terrain Details view, the evidence CSV and the workbook each state it, plus all their text."""
+    brief = PT.terrain_brief(res)
+    details = [f.comparison or f.value for f in brief.technical if f.label == "Analysis frequency"] + [
+        f.value for f in brief.evidence if f.label == "Frequency source"]
+    csv_row = table(export.result_to_csv(res))["Frequency"]
+    book = read_workbook(export.result_to_xlsx(res))
+    cells = " | ".join(str(v) for rows in book.values() for row in rows for v in row if v is not None)
+    shown = " | ".join(f"{f.value} {f.comparison}" for f in brief.technical + brief.evidence)
+    return details, csv_row, cells, shown
+
+
+@pytest.mark.parametrize("link, ghz, register", [(CA, 6.22689, "ISED record -- "), (US, 11.245, "FCC ULS record -- ")])
+def test_a_record_frequency_is_observed_from_its_register_everywhere(link, ghz, register):
+    details, row, cells, shown = _everywhere(run(link, ghz))
+    assert len(details) == 2 and all(d.startswith(f"observed: {register}") for d in details), details
+    assert row[1] == "Observed" and row[2].startswith(register)
+    assert register in cells
+    for text in (cells, shown, " ".join(row)):
+        assert "Entered by the user" not in text and "entered by the user in the analysis dialog" not in text.lower()
+
+
+@pytest.mark.parametrize("link", [CA, US])
+def test_a_typed_frequency_is_assumed_entered_by_you_everywhere(link):
+    details, row, cells, _shown = _everywhere(run(link, 8.0))
+    assert len(details) == 2 and all(d.startswith("assumed: Entered by you") for d in details), details
+    assert row[1] == "Assumed" and row[2].startswith("Entered by you in the analysis dialog") and "value is" in row[2]
+    assert "Entered by you in the analysis dialog" in cells
+
+
+@pytest.mark.parametrize("ghz, words", [(11.0, "Entered by you"), (7.0, "Default 7.0 GHz")])
+def test_two_picked_sites_say_whether_the_frequency_was_typed_or_the_default(ghz, words):
+    prep = {"a": A, "b": B, "id_a": "a", "id_b": "b", "name_a": "A", "name_b": "B", "source_a": "layer", "source_b": "layer",
+            "height_from_feature_a": False, "height_from_feature_b": False}
+    details, row, cells, _shown = _everywhere(TR.analyze_prepared(prep, {**PARAMS, "frequency_ghz": ghz}))
+    assert all(d.startswith(f"assumed: {words}") for d in details) and row[1] == "Assumed" and row[2].startswith(words) and words in cells

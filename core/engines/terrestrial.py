@@ -128,6 +128,7 @@ def analyze_prepared(prep: dict, params: dict, elevation_provider=None) -> Terre
         site_a_height_m=params["site_a_height_m"], site_b_height_m=params["site_b_height_m"],
         site_a_height_from_feature=prep["height_from_feature_a"], site_b_height_from_feature=prep["height_from_feature_b"],
         result=result, explanation=explain(result),
+        frequency_origin=frequency_origin(None, "", params["frequency_ghz"]),
     )
 
 

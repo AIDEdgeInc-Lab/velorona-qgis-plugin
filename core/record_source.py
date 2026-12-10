@@ -17,6 +17,9 @@ import math
 from dataclasses import dataclass
 from typing import Optional, Tuple
 
+# The frequency the analysis dialog pre-fills when there is no record value (engines/terrestrial.py PARAM_SPEC).
+DIALOG_DEFAULT_GHZ = 7.0
+
 # Two frequencies are "the same value" when they agree to well below anything the dialog can express (it shows 1-3 decimals of GHz).
 SAME_GHZ_TOLERANCE = 1e-9
 
@@ -89,11 +92,13 @@ def frequency_origin(record_ghz: Optional[float], record_note: str, used_ghz: fl
     if record_ghz is None:
         if user_ghz is not None and abs(float(used_ghz) - float(user_ghz)) <= SAME_GHZ_TOLERANCE:
             return "Assumed", user_provided_source(user_where or "your data")
-        return "Assumed", "User, via analysis dialog (not sourced from license data)"
+        if abs(float(used_ghz) - DIALOG_DEFAULT_GHZ) <= SAME_GHZ_TOLERANCE:      # the pre-filled value was never given by anyone (the Map says so)
+            return "Assumed", "Default 7.0 GHz in the analysis dialog -- not licensed data, illustrative only"
+        return "Assumed", "Entered by you in the analysis dialog -- not sourced from license data"
     if abs(float(used_ghz) - float(record_ghz)) <= SAME_GHZ_TOLERANCE:
         return "Observed", f"{labels.record_prefix} -- {record_note}"
     return ("Assumed",
-            f"User override via analysis dialog: the {labels.record_prefix}'s own value is {record_ghz:g} GHz ({record_note}); "
+            f"Entered by you in the analysis dialog: the {labels.record_prefix}'s own value is {record_ghz:g} GHz ({record_note}); "
             f"{used_ghz:g} GHz was entered instead.")
 
 

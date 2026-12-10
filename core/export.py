@@ -25,7 +25,7 @@ from . import attribution, csvsafe, eccc_coverage, elevation_source
 from .evidence_record import identity_lines, source_lines
 from .presentation import freshness
 from .presentation.registry import REFERENCE as REFERENCE_DEM
-from .record_source import record_labels
+from .record_source import frequency_origin, record_labels
 from .presentation.terrain import outcome_note, ratio_meaning, ratio_value, terrain_explanation, terrain_status
 from .presentation.weather import weather_status
 
@@ -310,15 +310,11 @@ def _terrain_height_row(result, which, label, height_m, from_feature) -> list:
 def _terrain_frequency_row(result, r) -> list:
     """Frequency typed by its ORIGIN. A terrain analysis started from a link record carries the origin (core/record_source.py); the two-site
     flow does not, and its frequency is the user's (Assumed) -- never Observed."""
-    origin = getattr(result, "frequency_origin", None)
-    if origin and origin[0] == "Observed":
-        return _evidence_row("Frequency", "Observed", origin[1], observation_input=f"{_exact(r.frequency_ghz)} GHz")
-    if origin:
-        return _evidence_row("Frequency", "Assumed", "User, via analysis dialog (record value overridden)",
-                             observation_input=f"{_exact(r.frequency_ghz)} GHz", interpretation=origin[1])
-    return _evidence_row("Frequency", "Assumed", "User, via analysis dialog (not sourced from license data)",
-                         observation_input=f"{_exact(r.frequency_ghz)} GHz",
-                         interpretation="Assumed / user-provided: supplied by the user, not observed from a source.")
+    origin = getattr(result, "frequency_origin", None) or frequency_origin(None, "", r.frequency_ghz)
+    kind, source = origin
+    return _evidence_row("Frequency", kind, source, observation_input=f"{_exact(r.frequency_ghz)} GHz",
+                         interpretation="" if kind == "Observed" else
+                         "Assumed: not observed from a source." if source.startswith("Default ") else "Assumed / user-provided: not observed from a source.")
 
 
 def _terrestrial_to_csv(result) -> str:

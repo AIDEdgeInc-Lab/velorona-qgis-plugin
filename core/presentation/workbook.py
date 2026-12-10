@@ -152,7 +152,7 @@ def _g(value: float) -> str:
 _TERRAIN_ROWS = [
     ("Path distance", "distance_km", "km", "0.0", "Link length", ""),
     ("Bearing", "bearing_deg", "degrees", "0.0", "Site A to Site B", ""),
-    ("Frequency", "frequency_ghz", "GHz", None, "Analysis frequency", "Entered by the user"),
+    ("Frequency", "frequency_ghz", "GHz", None, "Analysis frequency", "Observed from the licence record, or Assumed (entered by you, or the dialog default)"),
     ("Clearance available", "terrain_clearance_m", "m", "0.0", "Compared with the required clearance", "Terrain clearance at the tightest point"),
     ("Clearance required", "required_clearance_m", "m", "0.0", "60% of the first Fresnel radius", "Minimum required"),
     ("Clearance margin", "margin_m", "m", "+0.0;-0.0;0.0", "Available minus required", "Positive means room to spare"),
