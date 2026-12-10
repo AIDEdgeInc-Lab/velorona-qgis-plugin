@@ -47,6 +47,8 @@ is NO DATA for that link, not a retry loop. Record antenna heights are licensee-
 Text cells in the CSV (identifiers, `source`, `reason`, error text and anything else that comes from the layer) that begin with `=`, `+`, `-`, `@`, a tab or a carriage return get a leading apostrophe, because Excel and Numbers evaluate such a cell as a formula even when the field is quoted (`core/csvsafe.py`). Calculated numbers, negative ones included, and number-with-unit text are left unchanged, so column values and names do not change. Limitation: a CSV import shows the apostrophe literally; the original text is in the Excel export, which stores plain strings.
 
 ## Rate limits and the pause
+Elevation service limit reached (Open-Meteo free tier, counted per point). Long links use many points. Re-run in a minute.
+
 Each link requests 50 to 500 terrain points (about one every 200 m), up to 100 per request. Open-Meteo counts **every point**: in a live run on 2026-12-09, 666 points were accepted and the next request got HTTP 429 "Minutely API request limit exceeded" (`Retry-After: 27`). Its published free limits are 600 a minute, 5,000 an hour and 10,000 a day.
 
 A simulation of that limit (20 links per run, the real library provider) gave:
@@ -57,4 +59,4 @@ A simulation of that limit (20 links per run, the real library provider) gave:
 | 5 s | 2 of 20 | 20 of 20 |
 | 60 s | 10 of 20 | 20 of 20 |
 
-The default pause is 5 s: it suits short links and does not solve long ones. A rate-limited link is NO DATA with `transient = true`, and the run ends with a message-bar warning. Re-run in a minute: heights already fetched are cached while QGIS stays open (up to 20,000 points). If it keeps failing, the hourly or daily limit is probably used up.
+The default pause is 5 s: it suits short links and does not solve long ones. A rate-limited link is NO DATA with `transient = true`, and the run ends with a message-bar warning that gives the count and the line above. Re-run in a minute: heights already fetched are cached while QGIS stays open (up to 20,000 points). If it keeps failing, the hourly or daily limit is probably used up.

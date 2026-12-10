@@ -179,6 +179,7 @@ with tempfile.TemporaryDirectory() as tmp:
     text = open(path, encoding="utf-8").read() if os.path.exists(path) else ""
     table = list(csv.reader([ln for ln in text.splitlines() if not ln.startswith("#")]))
     check("the CSV is written with the preamble and one row per link", ok and "batch export" in text and len(table) == 1 + 4 and table[0] == B.COLUMNS)
+check("the help text quotes the limit cause line", B.LIMIT_CAUSE in alg.shortHelpString())
 print("\n== HTTP 429 part way through a run: a visible warning, not only log lines ==")
 import qgis.utils  # noqa: E402
 from velorona.core import elevation_source, provider_retry  # noqa: E402
@@ -222,7 +223,7 @@ transient = [f for f in out_429.getFeatures() if f["transient"]] if out_429 is n
 shown = qgis.utils.iface.bar.messages
 check("the run finishes and keeps its output", ok and out_429 is not None and out_429.featureCount() == 4 and len(transient) >= 1, len(transient))
 check("one message bar warning, with the real count, that stays until dismissed",
-      len(shown) == 1 and shown[0][1].startswith(f"{len(transient)} of 4 links not analysed: the elevation service is rate-limiting (HTTP 429). Re-run in a minute.")
+      len(shown) == 1 and shown[0][1] == f"{len(transient)} of 4 links not analysed. {B.LIMIT_CAUSE} Re-run in a minute."
       and shown[0][2] == Qgis.MessageLevel.Warning and shown[0][3] == 0, shown)
 requests.get = fake_get
 elevation_source.reset_online_provider()

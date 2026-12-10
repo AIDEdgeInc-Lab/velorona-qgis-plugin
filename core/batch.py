@@ -21,7 +21,6 @@ A library that is too old for the corrected clearance convention stops the whole
 from __future__ import annotations
 
 import io
-import re
 import time
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
@@ -235,10 +234,12 @@ CSV_USER_WHERE = "batch input file"            # -> "User-provided (batch input 
 _CSV_INPUT_KEYS = ("site_a_lat", "site_a_lon", "site_a_height_m", "site_b_lat", "site_b_lon", "site_b_height_m", "frequency_ghz")
 
 
+# The one cause line for the elevation limit; the batch help, README and batch guide quote it (tests/test_batch_warning.py checks they match).
+LIMIT_CAUSE = "Elevation service limit reached (Open-Meteo free tier, counted per point). Long links use many points."
 # (phrase in the row's own reason, what to say, what to do) -- the phrases are the library's and provider_retry's wording
 _TRANSIENT_CAUSES = (
-    ("daily request limit", "the elevation service's daily request limit is used up", "Re-run after 00:00 UTC."),
-    ("rate-limiting requests", "the elevation service is rate-limiting", "Re-run in a minute."),
+    ("daily request limit", "the elevation service's daily limit was reached", "Re-run after 00:00 UTC."),
+    ("rate-limiting requests", "the elevation service limit was reached", "Re-run in a minute."),
     ("server error", "the elevation service answered a server error", "Re-run later."),
     ("could not be reached", "the elevation service could not be reached", "Check the connection and re-run."),
     ("", "of a temporary elevation service failure", "Re-run later."),
@@ -251,19 +252,18 @@ def transient_warning(batch: BatchResult) -> str:
     for row in batch.rows:
         if row.status == NO_DATA and row.transient:
             _phrase, cause, advice = next(c for c in _TRANSIENT_CAUSES if c[0] in row.reason)
-            code = re.search(r"HTTP (\d{3})", row.reason)
-            key = (cause + (f" (HTTP {code.group(1)})" if code else ""), advice)
+            key = (cause, advice)
             counts[key] = counts.get(key, 0) + 1
     if not counts:
         return ""
     n, total = sum(counts.values()), len(batch.rows)
-    if len(counts) == 1:
-        (cause, advice), = counts
-    else:
-        cause = "; ".join(f"{k} because {c}" for (c, _a), k in counts.items())
-        advice = "Re-run later."
-    return (f"{n} of {total} link{'' if total == 1 else 's'} not analysed: {cause}. {advice} "
-            "Terrain heights already fetched are cached while QGIS stays open.")
+    head = f"{n} of {total} link{'' if total == 1 else 's'} not analysed"
+    if len(counts) > 1:
+        return f"{head}: " + "; ".join(f"{k} because {c}" for (c, _a), k in counts.items()) + ". Re-run later."
+    (cause, advice), = counts
+    if cause == "the elevation service limit was reached":
+        return f"{head}. {LIMIT_CAUSE} {advice}"
+    return f"{head}: {cause}. {advice}"
 
 
 class CsvInputError(ValueError):
