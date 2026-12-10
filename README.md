@@ -1,6 +1,6 @@
 # Velorona for QGIS
 
-**Velorona QGIS Plugin 2.0.4** — Telecom link evidence, inside QGIS.
+**Velorona QGIS Plugin 2.1.0** — Telecom link evidence, inside QGIS.
 
 Velorona puts public fixed-service telecom infrastructure (Canada and the United States) on your QGIS map, checks whether a radio link has line-of-sight clearance, estimates its rain exposure, and gives you the evidence behind every answer: what was observed, what was calculated, and what was assumed. It is for telecom and microwave-link engineers, spectrum and infrastructure analysts, and GIS users who need an answer and its justification, not just a number.
 
@@ -155,7 +155,7 @@ preference that affects every plugin and project.
 
 Velorona is published in the **QGIS Plugin Repository** ([plugins.qgis.org/plugins/velorona](https://plugins.qgis.org/plugins/velorona/)) and as a ZIP on [GitHub Releases](https://github.com/AIDEdgeInc-Lab/velorona-qgis-plugin/releases). In QGIS: **Plugins → Manage and Install Plugins**, search for *Velorona* and install; or download the ZIP from GitHub and use **Install from ZIP**. That is all: no Python Console, no pip.
 
-**Upgrading from 1.x:** install 2.0.4 over it as usual, then restart QGIS once so the bundled libraries are used. Your local history and QGIS settings are kept.
+**Upgrading from 1.x:** install 2.1.0 over it as usual, then restart QGIS once so the bundled libraries are used. Your local history and QGIS settings are kept.
 
 ## Latest QGIS release
 
@@ -163,7 +163,9 @@ Velorona is published in the **QGIS Plugin Repository** ([plugins.qgis.org/plugi
 
 ## Version history
 
-### What's new in 2.0
+### What's new in 2.x
+
+**2.1.0** (not yet released) — Same terrain decision rules as Velorona Map: no verdict without antenna heights, terrain sampled about every 200 m (50 to 500 points), record antenna heights used, US data from a local pack. Some links show a different verdict or obstruction location than in 2.0.4.
 
 **2.0.4** — Zero findings on the plugins.qgis.org scan (Bandit and flake8): code-style fixes in Velorona and in the bundled libraries ([PATCHES.md](PATCHES.md)). No behaviour change.
 
@@ -185,4 +187,4 @@ Earlier releases: 1.1.9 field readability and stated data status; 1.1.8 satellit
 
 ## Status
 
-Version 2.0.4. Packaged and clean-profile install tested for QGIS 4.x (validated on QGIS 4.2.2, with none of the libraries installed beforehand). Velorona is decision support for operational analysis, not a field measurement and not an outage prediction.
+Version 2.1.0, for QGIS 4.x. Automated tests run headless on QGIS 4.2.2. Velorona is decision support for operational analysis, not a field measurement and not an outage prediction.

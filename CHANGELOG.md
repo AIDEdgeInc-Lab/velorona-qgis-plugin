@@ -1,21 +1,38 @@
 # Changelog — Velorona for QGIS
 
 Canonical human-readable version history. (The plugin manager shows the shorter `changelog=` text in `metadata.txt`; this file is the detailed record.)
-Compare any two releases: https://github.com/AIDEdgeInc-Lab/velorona-qgis-plugin/compare/v2.0.3...v2.0.4
+Compare any two releases: https://github.com/AIDEdgeInc-Lab/velorona-qgis-plugin/compare/v2.0.4...v2.1.0
 
-## Unreleased
+## 2.1.0 — not yet released (compared with 2.0.4)
 
-- Terrain is sampled about every 200 m (50 to 500 points); 50 points could miss an obstruction. Results can change.
+Why it matters: the plugin now follows the same terrain decision rules as Velorona Map. 2.0.4 could show CLEAR on a long link where the Map
+shows CRITICAL, because it assumed 30 m antennas and read only 50 terrain points. **Some links will show a different verdict or a different
+obstruction location than in 2.0.4.**
+
+### Changed
+- **Record antenna heights are used** when the licence record has them. Canadian (ISED) record heights were already used in 2.0.4. US (FCC)
+  record heights are new and need a US pack built with USA pack builder 1.1.0 or later.
+- **No terrain verdict without antenna heights.** The assumed 30 m default is gone. The dialog asks for both heights when the record has
+  none; a batch row without them is NO DATA. Heights you type still give a verdict, labelled Assumed, "(your antenna heights)".
+- **Terrain is sampled about every 200 m** (50 to 500 points). 50 points could miss an obstruction on a long link, so some long links may
+  now show a different verdict or obstruction location.
 - Ground within 200 m of an antenna alone gives WATCH with "check near-site obstruction", not AT RISK or CRITICAL.
-- An FCC height of exactly 6.1 m is noted as a possible form default.
-- Basemap green areas are tinted again after CARTO renamed its style layers.
-- No terrain verdict on an assumed antenna height: the 30 m default is gone. The dialog asks for both heights when the record has none; a batch row without them is NO DATA.
-- US links use the FCC record antenna heights carried by USA pack builder 1.1.0.
+- **US data needs a sign-in or a local pack.** map.velorona.ai now serves US data only to signed-in browsers and the plugin cannot sign in.
+  The plugin says so in a warning; load a local US pack ([docs/USA.md](docs/USA.md)). The help text no longer claims that nothing is
+  downloaded until you press Load.
+- The status line says "(near threshold: verify)", "(check near-site obstruction)" and "(your antenna heights)" as Velorona Map does. The
+  near-antenna note also appears on an AT RISK verdict.
+- A licence that files more than one antenna height says so. An FCC height of exactly 6.1 m is noted as a possible form default.
+
+### Fixed
+- The critical point, its coordinates and the "Inspect" line name the point that decided the verdict, not a lower point next to an antenna.
+- The terrain frequency source is stated as it is. A licence record's frequency is Observed, with the ISED or FCC source; a typed or default
+  value is Assumed. Details, the evidence CSV and the Excel workbook say the same.
 - A tower's height is shown as "Structure height" and is never used as an antenna height.
-- The critical point, its coordinates and the "Inspect" line now name the point that decided the verdict, not a lower point next to an antenna.
-- The near-antenna note also appears on an AT RISK verdict; the status line says "(near threshold: verify)", "(check near-site obstruction)" and "(your antenna heights)" as Velorona Map does.
-- A licence that files more than one antenna height says so.
-- USA: map.velorona.ai now serves US data only to signed-in browsers and the plugin cannot sign in. The plugin says so in a warning; load a local US pack. The help text no longer claims that nothing is downloaded until you press Load.
+- Basemap green areas are tinted again after CARTO renamed its style layers.
+
+### Not included
+- The Velorona Map Pro features (saved history, compare, notes, PDF) are not in the plugin.
 
 ## 2.0.4 — 2026-12-05 (compared with 2.0.3)
 
