@@ -12,9 +12,10 @@ import pytest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from core.countries import usa  # noqa: E402
+from core.countries import usa, usa_setup  # noqa: E402
 from core.countries.base import (PackCorruptError, PackError, PackMissingError, PackNotConfiguredError,  # noqa: E402
-                                 PackUnavailableError, PackVersionError, ViewTooLargeError)
+                                 PackUnavailableError, PackVersionError, ViewTooLargeError,
+                                 PackSignInRequiredError)
 from core.validation import NoDataError  # noqa: E402
 
 from usa_pack_builder import ATTRIBUTION, L1, L2, S_FAR, S_HIGH, S_LOW, index, link, site, tiles, write_pack  # noqa: E402,F401
@@ -419,3 +420,22 @@ def test_streamed_download_is_cut_off_at_the_size_guard():
     with pytest.raises(PackCorruptError):
         usa.UsaPackProvider("https://example.invalid/pack", get=lambda url, timeout=None, **kw: Counting2(200)).index()
     assert sum(read) < 5 * 1024 * 1024                 # stopped just past the 4 MiB index guard, not 64 MB
+
+
+@pytest.mark.parametrize("status", [401, 403])
+def test_url_sign_in_refusal_is_loud_and_says_what_to_do(pack, status):
+    p = usa.UsaPackProvider("https://map.velorona.ai/data/pack/", get=getter_for(pack, status_override=status))
+    with pytest.raises(PackSignInRequiredError) as exc:
+        p.index()
+    text = str(exc.value)
+    assert "sign in on map.velorona.ai" in text and "local US pack" in text and "cannot sign in" in text and "Try again" not in text
+
+
+def test_sign_in_refusal_in_the_setup_dialog(pack):
+    check = usa_setup.check_source("https://map.velorona.ai/data/pack/", get=getter_for(pack, status_override=401))
+    assert check.state == usa_setup.ERROR and check.message.startswith("Sign-in required") and "local US pack" in check.next_step
+
+
+def test_help_makes_no_claim_that_nothing_is_downloaded_until_load():
+    text = usa_setup.help_html()
+    assert "Nothing is downloaded" not in text and "cannot sign in" in text and "30&nbsp;m" not in text

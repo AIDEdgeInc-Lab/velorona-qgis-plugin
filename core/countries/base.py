@@ -30,6 +30,10 @@ class PackUnavailableError(PackError):
     """The pack source could not be reached (network error, timeout, HTTP 5xx). Retrying later may work."""
 
 
+class PackSignInRequiredError(PackUnavailableError):
+    """The server answered 401 / 403: it serves this pack only to signed-in browsers, and the plugin has no sign-in. Retrying will not help."""
+
+
 class PackCorruptError(PackError):
     """A pack file exists but is not valid (bad gzip/JSON, wrong structure, impossible values, over the size guard)."""
 

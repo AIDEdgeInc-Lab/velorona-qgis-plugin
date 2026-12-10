@@ -150,7 +150,7 @@ def test_check_never_raises_for_data_problems(tmp_path):
 def test_help_text_is_honest_and_actionable():
     h = U.help_html()
     for needle in ("not included in the plugin", "Canada works without it", "Use Velorona's online USA data", U.VELORONA_ONLINE_PACK, "index.json", "tiles",
-                   "assumed to be 30", "licensee-reported", "20,000"):
+                   "cannot sign in", "no height is assumed", "licensee-reported", "20,000"):
         assert needle in h, needle
     assert "RAAT" not in h                       # no invented FCC height semantics
 

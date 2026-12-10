@@ -31,6 +31,7 @@ from typing import Callable, Dict, List, Optional, Tuple
 from urllib.parse import quote, urlparse
 
 from .base import (Attribution, LoadResult, PackCorruptError, PackError, PackMissingError, PackNotConfiguredError,
+                   PackSignInRequiredError,
                    PackUnavailableError, PackVersionError, ViewTooLargeError)
 
 PACK_ID = "us-fcc-uls-micro"
@@ -97,6 +98,8 @@ class HttpFetcher:
         status = getattr(resp, "status_code", None)
         if status in (404, 410):
             raise PackMissingError(f"The USA pack at {self.base} has no '{rel}' (HTTP {status}). Check the pack source setting.")
+        if status in (401, 403):
+            raise PackSignInRequiredError(sign_in_message(url, status))
         if status is None or status >= 400:
             raise PackUnavailableError(f"The USA pack server answered HTTP {status} for {url}. Try again later.")
         final = urlparse(str(getattr(resp, "url", url)))
@@ -115,6 +118,19 @@ class HttpFetcher:
         if len(body) > limit:
             raise PackCorruptError(f"'{rel}' from {self.base} is over the {limit}-byte guard.")
         return body
+
+
+MAP_HOST = "map.velorona.ai"
+
+
+def sign_in_message(url: str, status: int) -> str:
+    """What to tell someone whose pack server wants a sign-in the plugin cannot give."""
+    if (urlparse(url).hostname or "") == MAP_HOST:
+        return (f"US data was not loaded: map.velorona.ai now serves it only to signed-in browsers (HTTP {status}), and this plugin cannot sign in. "
+                "To see US links, sign in on map.velorona.ai in your browser, or load a local US pack here (Explore: USA Data Setup, "
+                "Choose a folder). Canada is not affected.")
+    return (f"US data was not loaded: the server requires a sign-in (HTTP {status} for {url}) and this plugin cannot send one. "
+            "Load a local US pack instead (Explore: USA Data Setup, Choose a folder). Canada is not affected.")
 
 
 def make_fetcher(source: str, get: Optional[Callable] = None):

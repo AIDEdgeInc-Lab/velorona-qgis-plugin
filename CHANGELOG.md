@@ -12,6 +12,10 @@ Compare any two releases: https://github.com/AIDEdgeInc-Lab/velorona-qgis-plugin
 - No terrain verdict on an assumed antenna height: the 30 m default is gone. The dialog asks for both heights when the record has none; a batch row without them is NO DATA.
 - US links use the FCC record antenna heights carried by USA pack builder 1.1.0.
 - A tower's height is shown as "Structure height" and is never used as an antenna height.
+- The critical point, its coordinates and the "Inspect" line now name the point that decided the verdict, not a lower point next to an antenna.
+- The near-antenna note also appears on an AT RISK verdict; the status line says "(near threshold: verify)", "(check near-site obstruction)" and "(your antenna heights)" as Velorona Map does.
+- A licence that files more than one antenna height says so.
+- USA: map.velorona.ai now serves US data only to signed-in browsers and the plugin cannot sign in. The plugin says so in a warning; load a local US pack. The help text no longer claims that nothing is downloaded until you press Load.
 
 ## 2.0.4 — 2026-12-05 (compared with 2.0.3)
 

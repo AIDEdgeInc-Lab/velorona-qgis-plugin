@@ -8,14 +8,20 @@ The base map and the optional USGS aerial imagery / topographic layers are basem
 ## Source
 U.S. Federal Communications Commission, Universal Licensing System (ULS) public access database, microwave services (`l_micro`). The data is a public record; it is **licensee-reported record data, not a field measurement**. Attribution used on the layer and in exports (from the pack's own metadata): *"Source: U.S. Federal Communications Commission, Universal Licensing System (ULS) public access database, microwave services (l_micro). Data as published; not endorsed by the FCC."* The source-file date and the pack-build date are shown with it.
 
-## Getting the data in (no setup needed)
-**USA data is on by default, like in Velorona Map; nothing has to be set up.** In a Velorona project (after **Explore: Load Public Data**), pan or zoom to the United States and Velorona reads Velorona's online USA data (the pack Velorona Map serves at `https://map.velorona.ai/data/us/`):
-* **Zoomed out** (a view too large to draw records): the **USA overview**, a few pale count bubbles (unique sites in 2° cells, from `https://map.velorona.ai/data/us-overview.json`, the Map's own overview). They are presence, not records: not selectable and not listed in Records.
-* **Zoomed in** (the pack's budget: at most 36 one-degree tiles / 20,000 links, roughly a state-sized window): the USA **links and sites** of that view are loaded automatically, the sites drawn as the same subtle clusters as Canada's, and the overview disappears. As you pan, the tiles of the new view are loaded (a view inside tiles already loaded reads nothing). The Records table lists the USA datasets; a USA site or link can be selected and analysed like a Canadian one.
-* Only the tiles under the view you look at are downloaded. Nothing is read in a QGIS project that has no Velorona layers. A one-time message states that the online data is used and where to change it. If you switch every USA layer off, nothing is loaded; a broken or unreachable pack is a quiet note in Records (retried after a minute), never a pop-up on every pan.
+## Getting the data in (a local pack)
+The plugin's default source, `https://map.velorona.ai/data/us/` (and `us-overview.json` next to it), is served only to browsers signed in on map.velorona.ai. **The plugin has no sign-in**, so it answers HTTP 401, and Velorona shows a warning instead of data. Either use the Map in a signed-in browser, or load a local pack:
+
+1. Download `l_micro.zip` from `https://data.fcc.gov/download/pub/uls/complete/l_micro.zip`.
+2. In a copy of the [Velorona Map repository](https://github.com/AIDEdgeInc-Lab/velorona-map), run `python3 scripts/build_us_fcc_pack.py --raw <path to l_micro.zip> --source-file-updated YYYY-MM-DD --generated-date YYYY-MM-DD` (standard library only; the pack is written to `build/us/`). Builder 1.1.0 or later includes record antenna heights.
+3. In QGIS: **Explore: USA Data Setup… → Choose a folder…** and pick that `us` folder.
+
+With a working source, in a Velorona project (after **Explore: Load Public Data**), pan or zoom to the United States:
+* **Zoomed out** (a view too large to draw records): the **USA overview**, a few pale count bubbles, if `us-overview.json` is next to the pack folder. They are presence, not records: not selectable and not listed in Records.
+* **Zoomed in** (the pack's budget: at most 36 one-degree tiles / 20,000 links, roughly a state-sized window): the USA **links and sites** of that view are loaded automatically, the sites drawn as the same subtle clusters as Canada's, and the overview disappears. A view inside tiles already loaded reads nothing. The Records table lists the USA datasets; a USA site or link can be selected and analysed like a Canadian one.
+* Only the tiles under the view you look at are read. Nothing is read in a QGIS project that has no Velorona layers, or while every USA layer is switched off. A broken or unreachable pack is a quiet note in Records (retried after a minute); a sign-in refusal also shows a warning in the message bar.
 
 **Explore: USA Data Setup…** (optional) changes where the data comes from or turns it off:
-1. **Use Velorona's online USA data** — the default.
+1. **Use Velorona's online USA data** — the default; currently answers "sign-in required" (see above).
 2. **Choose a folder…** — a USA data pack on your computer: one folder that directly contains `index.json` and `tiles/` (about 14 MB); an overview file `us-overview.json` next to that folder, if present, is used for the zoomed-out counts. If you pick the folder above it, Velorona finds the pack inside when there is exactly one.
 3. **A web address (https)** — the address that serves `index.json`.
 4. **Forget the saved setting** returns to the online default; **Turn USA data off** saves `off` in the project (the environment variable `VELORONA_USA_PACK=off` does the same) and nothing is then loaded automatically (an explicit Load USA Links in View reopens this window).
@@ -33,6 +39,6 @@ A `.json` source (an older regional-extract file, set through the environment va
 
 ## Limits
 * Only licences with status A are in the pack; flags on a record are review hints, not policy; some records are plainly wrong (e.g. a 7,577 km path) and are shown.
-* The standard pack carries no antenna heights, gains, azimuths or power.
+* Packs built before builder 1.1.0 carry no antenna heights; no pack carries gains, azimuths or power.
 * The coordinate datum is not stated by the FCC definitions document (NAD83 is the FCC filing convention): treated as WGS84 degrees, an effect far below the 90 m terrain model's resolution (INFERRED, not measured).
 * The Operator (licensee) filter covers the Canadian layers only; US layers can be searched in the Records table. The "shared endpoint" context lists only links in the currently loaded view.

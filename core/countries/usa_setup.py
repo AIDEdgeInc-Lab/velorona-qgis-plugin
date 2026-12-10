@@ -14,10 +14,11 @@ from dataclasses import dataclass
 from typing import Callable, Optional
 
 from . import usa
-from .base import (PackCorruptError, PackError, PackMissingError, PackNotConfiguredError, PackUnavailableError, PackVersionError)
+from .base import (PackCorruptError, PackError, PackMissingError, PackNotConfiguredError, PackSignInRequiredError,
+                   PackUnavailableError, PackVersionError)
 
 NOT_CONFIGURED, LOADED, ERROR = "not_configured", "loaded", "error"
-# The pack Velorona Map itself serves (OBSERVED 2026-10-09: index.json + tiles, HTTP 200); the user opts in by pressing the button.
+# The pack Velorona Map itself serves. OBSERVED 2026-12-09: HTTP 401 {"error":"not_signed_in"} without a Map sign-in, which the plugin cannot send.
 VELORONA_ONLINE_PACK = "https://map.velorona.ai/data/us/"
 HELP_DOC = "https://github.com/AIDEdgeInc-Lab/velorona-qgis-plugin/blob/main/docs/USA.md"
 
@@ -71,6 +72,9 @@ def _friendly(exc: PackError, source: str, is_url: bool):
         if "tiles/" in text or "tile" in text.lower():
             return ("The pack is incomplete: a data tile it lists is missing.", "Download the pack again, or choose a complete copy.")
         return ("That location doesn't exist.", "Check the folder or address, then try again.")
+    if isinstance(exc, PackSignInRequiredError):
+        return ("Sign-in required: the plugin cannot read this address.",
+                "To see US links, sign in on map.velorona.ai in your browser, or choose a folder with a local US pack here.")
     if isinstance(exc, PackUnavailableError):
         if is_url:
             return ("Velorona couldn't reach that address.",
@@ -113,18 +117,21 @@ _HELP_TEMPLATE = string.Template("""
 <b>separate data pack</b>: a folder with an <code>index.json</code> file and a <code>tiles</code> folder (about 14&nbsp;MB).
 It is <b>not included in the plugin</b> because of its size and because the FCC
 refreshes the data weekly. Canada works without it.</p>
-<h3>Easiest: use Velorona's online data</h3>
-<p>Press <b>Use Velorona's online USA data</b>. Velorona then reads only the small tiles under the map view you ask for (never the whole country), from
-<code>${online_pack}</code>. Nothing is downloaded until you press <i>Load USA Links in View</i>.</p>
-<h3>Or keep a copy on your computer</h3>
-<ol><li>Get a Velorona USA data pack (the Velorona Map project builds it from the FCC file; see the guide linked below).</li>
+<h3>Use a local pack</h3>
+<p>Velorona's online USA data (<code>${online_pack}</code>) is served only to browsers signed in on map.velorona.ai. <b>The plugin cannot sign in</b>, so
+the <b>Use Velorona's online USA data</b> button answers "sign-in required". You can still see US links in the Map itself, or load a pack from your computer:</p>
+<ol><li>Get a Velorona USA data pack (the Velorona Map project builds it from the FCC's <code>l_micro.zip</code> with
+<code>scripts/build_us_fcc_pack.py</code>; see the guide linked below).</li>
 <li>Unzip it so you have one folder that <b>directly contains</b> <code>index.json</code> and <code>tiles/</code>.</li>
 <li>Press <b>Choose a folder…</b> and select that folder.</li></ol>
+<h3>When is data read?</h3>
+<p>In a Velorona project, US data loads <b>by itself</b> as you move the map over the United States: only the tiles under the view, from the source set
+here. Checking a source reads its index and one tile. <b>Turn USA data off</b> stops it.</p>
 <h3>Good to know</h3>
 <ul><li>It is <b>licensee-reported record data</b> from a public register, not a field
 measurement. Source and dates are shown on the layer and in every export.</li>
-<li>US antenna heights are <b>assumed to be 30&nbsp;m</b> and are labelled "Assumed": the FCC's field documentation does not state the unit or
-reference of its height field.</li>
+<li>US antenna heights are the FCC record's where the pack carries them (builder 1.1.0 or later), licensee-reported; metres above ground is
+inferred. Without one you enter it: no height is assumed.</li>
 <li>A view that would load more than 20,000 links is refused with a request to zoom in.</li></ul>
 <p><a href="${help_doc}">Full guide (docs/USA.md)</a></p>
 """)

@@ -48,7 +48,7 @@ class UsaSetupDialog(QDialog):
 
         row = QHBoxLayout()
         self.btn_online = QPushButton("Use Velorona's online USA data")
-        self.btn_online.setToolTip(f"Reads only the tiles under the map view you ask for, from {usa_setup.VELORONA_ONLINE_PACK}")
+        self.btn_online.setToolTip(f"{usa_setup.VELORONA_ONLINE_PACK} -- served only to signed-in browsers; the plugin cannot sign in")
         self.btn_folder = QPushButton("Choose a folder…")
         self.btn_folder.setToolTip("A folder on this computer that contains index.json and a tiles folder")
         row.addWidget(self.btn_online)

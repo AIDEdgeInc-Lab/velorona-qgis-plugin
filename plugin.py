@@ -32,7 +32,7 @@ from .core import overlays
 from .core.colors import COLORS, layer_color
 from .core.countries import usa as usa_pack
 from .core.countries import usa_overview, usa_setup
-from .core.countries.base import PackError, ViewTooLargeError
+from .core.countries.base import PackError, PackSignInRequiredError, ViewTooLargeError
 from .core.countries.canada import CanadaProvider
 from .core.countries.usa_fields import US_LINK_FIELDS, US_SITE_FIELDS
 from .core.engines import microwave_exposure, satellite_earth_space, terrestrial
@@ -270,6 +270,7 @@ class VeloronaPlugin:
         self._usa_overview_source = None
         self._usa_overview_failed = False
         self._usa_default_noted = False        # the one-time notice that Velorona's online USA data is read by default
+        self._usa_signin_told = False          # the sign-in warning was shown (once per session on map movement; always on an explicit load)
         self._usa_retry_after = 0.0            # monotonic time before which a failed automatic USA refresh is not retried
         self._last_viewport_bbox = {}
         self._basemap_renderers = {}
@@ -1777,7 +1778,7 @@ class VeloronaPlugin:
             self._usa_provider = None
             self._usa_loaded_window = None
             self._usa_retry_after = 0.0
-            self.iface.messageBar().pushInfo("Velorona", "The saved USA data setting was removed: Velorona's online USA data is used again (the default). "
+            self.iface.messageBar().pushInfo("Velorona", "The saved USA data setting was removed: Velorona's online USA data is used again (the default); it requires a sign-in the plugin cannot send. "
                                                          "Canada is unaffected.")
             self._connect_viewport_signals()
             self._refresh_usa_view()
@@ -1841,6 +1842,10 @@ class VeloronaPlugin:
         QApplication.processEvents()
         try:
             loaded = provider.load_bbox(self._current_extent_bbox_wgs84())
+        except PackSignInRequiredError as exc:
+            self._usa_signin_told = True
+            self._error(str(exc))
+            return
         except PackError as exc:
             self._error(f"{exc}\n\nIf the data itself is the problem, open Explore: USA Data Setup to check or change it. Canada is unaffected.")
             return
@@ -1936,6 +1941,9 @@ class VeloronaPlugin:
                 return
             except PackError as exc:
                 self._usa_retry_after = time.monotonic() + 60.0
+                if isinstance(exc, PackSignInRequiredError) and not self._usa_signin_told:
+                    self._usa_signin_told = True
+                    self.iface.messageBar().pushWarning("Velorona", str(exc))   # not a quiet note: nothing about US data will work until the source changes
                 if have_layers:
                     for key in (layer_helpers.SOURCE_US_SITES, layer_helpers.SOURCE_US_LINKS):
                         self._set_note(key, messages.text("W-LAYER-US-DOWN", reason=f"{exc}."))
