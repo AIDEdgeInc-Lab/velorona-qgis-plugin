@@ -1,0 +1,57 @@
+{
+ "schema": "velorona.sampling-parity/1",
+ "id": "long-near-antenna",
+ "note": "Ground blocks only within 200 m of Site B: reported, WATCH, never red.",
+ "synthetic": [
+  "terrain"
+ ],
+ "link": {
+  "call_sign": "KUH59",
+  "path": 3,
+  "site_a": [
+   33.40394,
+   -105.78275
+  ],
+  "site_b": [
+   34.2395,
+   -105.78056
+  ],
+  "frequencies_mhz": [
+   6595.0
+  ],
+  "site_a_height_m": 12.2,
+  "site_b_height_m": 12.2
+ },
+ "ground_km_m": [
+  [
+   0,
+   2000
+  ],
+  [
+   0.5,
+   1500
+  ],
+  [
+   92.56,
+   1500
+  ],
+  [
+   92.705,
+   2040
+  ],
+  [
+   92.89,
+   2040
+  ],
+  [
+   92.91,
+   2000
+  ]
+ ],
+ "typed_heights_m": null,
+ "expected": {
+  "status": "WATCH",
+  "samples": 466,
+  "note": "(check near-site obstruction)"
+ }
+}

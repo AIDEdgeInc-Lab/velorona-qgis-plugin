@@ -1,0 +1,65 @@
+{
+ "schema": "velorona.sampling-parity/1",
+ "id": "long-narrow-ridge",
+ "note": "A narrow ridge near Site B that falls between the points of a 50-sample profile (1.9 km apart); the 200 m profile hits it. Modelled on KUH59-3.",
+ "synthetic": [
+  "terrain"
+ ],
+ "link": {
+  "call_sign": "KUH59",
+  "path": 3,
+  "site_a": [
+   33.40394,
+   -105.78275
+  ],
+  "site_b": [
+   34.2395,
+   -105.78056
+  ],
+  "frequencies_mhz": [
+   6595.0
+  ],
+  "site_a_height_m": 12.2,
+  "site_b_height_m": 12.2
+ },
+ "ground_km_m": [
+  [
+   0,
+   2000
+  ],
+  [
+   0.5,
+   1500
+  ],
+  [
+   92.14,
+   1500
+  ],
+  [
+   92.24,
+   2030
+  ],
+  [
+   92.48,
+   2030
+  ],
+  [
+   92.58,
+   1500
+  ],
+  [
+   92.66,
+   1500
+  ],
+  [
+   92.91,
+   2000
+  ]
+ ],
+ "typed_heights_m": null,
+ "expected": {
+  "status": "CRITICAL",
+  "samples": 466,
+  "note": ""
+ }
+}
