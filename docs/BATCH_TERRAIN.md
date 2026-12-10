@@ -23,7 +23,7 @@ The single-link dialog always shows a frequency (the record's, else 7 GHz) and t
 unless you enter a fallback frequency (then it is typed Assumed). On a layer that is not a Velorona Fixed Service layer, a `link_id` column names each link and a `frequency_ghz` column gives it its own frequency; its `site_a_height_m` / `site_b_height_m` are used. All are the user's data and typed Assumed (2.0.1; before, such heights were wrongly typed Observed). Without a frequency column or a fallback, a link is NO DATA.
 
 ## Parameters
-Input line layer (only selected features if chosen) **or** a link_template.csv file (2.0.1: Velorona Map's batch file, same columns and units; each row's heights and frequency typed Assumed, `link_id` and `source_row` kept, unusable rows NO DATA with the reason; parity with the Map's batch in `parity/csv_batch/`); most links per run (default 100, at most 1000); optional fallback frequency (0.1-100 GHz); pause between links (0-30 s); output layer; optional CSV.
+Input line layer (only selected features if chosen) **or** a link_template.csv file (2.0.1: Velorona Map's batch file, same columns and units; each row's heights and frequency typed Assumed, `link_id` and `source_row` kept, unusable rows NO DATA with the reason; parity with the Map's batch in `parity/csv_batch/`); most links per run (default 100, at most 1000); optional fallback frequency (0.1-100 GHz); pause between links (0-30 s, default 5); output layer; optional CSV.
 Each link requests 50 to 500 elevation points (about one every 200 m), up to 100 per request. The provider rate-limits (HTTP 429 after a few thousand points in a short time was seen in the Map's parity work), which is why a run is capped,
 refused up front when the input is larger than the limit, and has an optional pause.
 
@@ -47,4 +47,14 @@ is NO DATA for that link, not a retry loop. Record antenna heights are licensee-
 Text cells in the CSV (identifiers, `source`, `reason`, error text and anything else that comes from the layer) that begin with `=`, `+`, `-`, `@`, a tab or a carriage return get a leading apostrophe, because Excel and Numbers evaluate such a cell as a formula even when the field is quoted (`core/csvsafe.py`). Calculated numbers, negative ones included, and number-with-unit text are left unchanged, so column values and names do not change. Limitation: a CSV import shows the apostrophe literally; the original text is in the Excel export, which stores plain strings.
 
 ## Rate limits and the pause
-Each link makes one elevation request to Open-Meteo. In a live run on 2026-10-18, links requested 1.5 s apart returned HTTP 429 for 3 of 8 links (and 1 of 8 in a repeat); those rows were NO DATA with `transient = true` and the message "the service is rate-limiting requests (HTTP 429); try again in a minute", and the same links computed normally on the next attempt. With a 7 s pause (and 120 s between runs) no link was rate-limited in two runs. The pause defaults to 0 because the provider's allowance varies and only these two spacings were measured; the dialog label and help now advise several seconds for more than a handful of links. A rate-limited row is never a result: rerun those links.
+Each link requests 50 to 500 terrain points (about one every 200 m), up to 100 per request. Open-Meteo counts **every point**: in a live run on 2026-12-09, 666 points were accepted and the next request got HTTP 429 "Minutely API request limit exceeded" (`Retry-After: 27`). Its published free limits are 600 a minute, 5,000 an hour and 10,000 a day.
+
+A simulation of that limit (20 links per run, the real library provider) gave:
+
+| Pause | Long links, 466 points | Short links, 50 points |
+|---|---|---|
+| 0, 1 or 2 s | 1 of 20 | 12 of 20 |
+| 5 s | 2 of 20 | 20 of 20 |
+| 60 s | 10 of 20 | 20 of 20 |
+
+The default pause is 5 s: it suits short links and does not solve long ones. A rate-limited link is NO DATA with `transient = true`, and the run ends with a message-bar warning. Re-run in a minute: heights already fetched are cached while QGIS stays open (up to 20,000 points). If it keeps failing, the hourly or daily limit is probably used up.

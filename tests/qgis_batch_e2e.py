@@ -16,6 +16,7 @@ sys.path.insert(0, os.path.dirname(PLUGIN_DIR))
 
 from qgis.core import (  # noqa: E402
     NULL,
+    Qgis,
     QgsApplication,
     QgsCoordinateReferenceSystem,
     QgsFeature,
@@ -178,6 +179,59 @@ with tempfile.TemporaryDirectory() as tmp:
     text = open(path, encoding="utf-8").read() if os.path.exists(path) else ""
     table = list(csv.reader([ln for ln in text.splitlines() if not ln.startswith("#")]))
     check("the CSV is written with the preamble and one row per link", ok and "batch export" in text and len(table) == 1 + 4 and table[0] == B.COLUMNS)
+print("\n== HTTP 429 part way through a run: a visible warning, not only log lines ==")
+import qgis.utils  # noqa: E402
+from velorona.core import elevation_source, provider_retry  # noqa: E402
+
+
+class _Bar:
+    def __init__(self):
+        self.messages = []
+
+    def pushMessage(self, title, text, level=None, duration=None):
+        self.messages.append((title, text, level, duration))
+
+
+class _Iface:
+    def __init__(self):
+        self.bar = _Bar()
+
+    def messageBar(self):
+        return self.bar
+
+
+calls = {"n": 0}
+
+
+def limited_get(url, params=None, timeout=None):
+    calls["n"] += 1
+    if calls["n"] == 1:
+        return fake_get(url, params)
+    response = requests.Response()
+    response.status_code, response._content = 429, b'{"reason":"Minutely API request limit exceeded."}'
+    response.headers["Retry-After"] = "27"
+    return response
+
+
+real_iface, real_sleep = qgis.utils.iface, provider_retry._sleep
+qgis.utils.iface, provider_retry._sleep = _Iface(), lambda s: None
+elevation_source.reset_online_provider()
+requests.get = limited_get
+ok, results, out_429, _ = run({INPUT: layer.id(), MAX_LINKS: 100, PAUSE: 0, OUTPUT: "memory:"})
+transient = [f for f in out_429.getFeatures() if f["transient"]] if out_429 is not None else []
+shown = qgis.utils.iface.bar.messages
+check("the run finishes and keeps its output", ok and out_429 is not None and out_429.featureCount() == 4 and len(transient) >= 1, len(transient))
+check("one message bar warning, with the real count, that stays until dismissed",
+      len(shown) == 1 and shown[0][1].startswith(f"{len(transient)} of 4 links not analysed: the elevation service is rate-limiting (HTTP 429). Re-run in a minute.")
+      and shown[0][2] == Qgis.MessageLevel.Warning and shown[0][3] == 0, shown)
+requests.get = fake_get
+elevation_source.reset_online_provider()
+qgis.utils.iface.bar.messages.clear()
+ok, _r, _o, _ = run({INPUT: layer.id(), MAX_LINKS: 100, PAUSE: 0, OUTPUT: "memory:"})
+check("no warning when every link is analysed", ok and not qgis.utils.iface.bar.messages)
+qgis.utils.iface, provider_retry._sleep = real_iface, real_sleep
+check("the pause between links defaults to 5 s", alg.parameterDefinition(PAUSE).defaultValue() == 5.0, alg.parameterDefinition(PAUSE).defaultValue())
+
 empty = make_layer(links=[], name="empty")
 ok, results, out_e, _ = run({INPUT: empty.id(), MAX_LINKS: 100, PAUSE: 0, OUTPUT: "memory:"})
 check("an empty layer gives an empty result, not a failure", ok and out_e is not None and out_e.featureCount() == 0)

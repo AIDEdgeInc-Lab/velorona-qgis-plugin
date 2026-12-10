@@ -62,6 +62,16 @@ class TerrainClearanceBatch(QgsProcessingAlgorithm):
     def groupId(self):
         return "velorona"
 
+    _warning = ""
+
+    def postProcessAlgorithm(self, context, feedback):
+        """Runs on the main thread (processAlgorithm does not), so this is where the message bar can be touched. No iface under qgis_process."""
+        if self._warning:
+            from qgis.utils import iface
+            if iface is not None:
+                iface.messageBar().pushMessage("Velorona", self._warning, level=Qgis.MessageLevel.Warning, duration=0)
+        return {}
+
     def createInstance(self):
         return TerrainClearanceBatch()
 
@@ -80,10 +90,11 @@ class TerrainClearanceBatch(QgsProcessingAlgorithm):
             "A record that publishes no usable frequency is NO DATA unless you enter a fallback frequency (then it is typed Assumed). On a layer that is not a Velorona Fixed "
             "Service layer, a link_id column names the link and a frequency_ghz column gives each link its own frequency; site_a_height_m / site_b_height_m columns are used. "
             "All of these are your data and are typed Assumed, never Observed.\n\n"
-            "Limits: each link makes one elevation request (Open-Meteo, 90 m surface model that may include canopy and rooftops); the provider rate-limits, so a run is capped "
-            "(default 100 links) and you can add a pause between links. When the provider answers HTTP 429 (too many requests) a link is reported as NO DATA with 'try again in a minute' "
-            "(transient), never as a result. In a live test, requests 1.5 s apart hit 429 for some links of an 8-link run and 7 s apart did not: for more than a handful of links use a pause of several seconds "
-            "(the default is 0 because the provider's allowance varies with time and load). Terrain only: no weather exposure in this algorithm. Not an outage prediction.\n\n"
+            "Limits: each link requests 50 to 500 terrain points (about one every 200 m; Open-Meteo, 90 m surface model that may include canopy and rooftops). The provider counts "
+            "every point and limits them (about 600 a minute when measured on 2026-12-09), so a run is capped (default 100 links) and pauses 5 s between links by default. "
+            "A 5 s pause suits short links (under 10 km); long links use up the allowance far sooner. When the provider answers HTTP 429 (too many requests) a link is NO DATA "
+            "with 'try again in a minute' (transient), never a result, and a warning at the end says how many. Re-run in a minute: heights already fetched are cached while "
+            "QGIS stays open. Terrain only: no weather exposure in this algorithm. Not an outage prediction.\n\n"
             "Input geometry is read, never modified; endpoints are reprojected to EPSG:4326. The result layer keeps each link's geometry and adds the row's fields; the optional CSV carries "
             "the same rows with the product, library and convention header."
         )
@@ -97,8 +108,8 @@ class TerrainClearanceBatch(QgsProcessingAlgorithm):
                                                        defaultValue=batchmod.DEFAULT_MAX_LINKS, minValue=1, maxValue=batchmod.HARD_MAX_LINKS))
         self.addParameter(QgsProcessingParameterNumber(FALLBACK_FREQUENCY, "Fallback frequency (GHz) for records that publish none (typed Assumed; leave empty for NO DATA)",
                                                        Qgis.ProcessingNumberParameterType.Double, optional=True, minValue=0.1, maxValue=100.0))
-        self.addParameter(QgsProcessingParameterNumber(PAUSE, "Pause between links (seconds): several seconds are advisable for more than a handful of links, to avoid the elevation provider's HTTP 429 limit",
-                                                       Qgis.ProcessingNumberParameterType.Double, defaultValue=0.0, minValue=0.0, maxValue=30.0))
+        self.addParameter(QgsProcessingParameterNumber(PAUSE, "Pause between links (seconds): the elevation provider limits terrain points per minute (HTTP 429); long links need a much longer pause or a re-run",
+                                                       Qgis.ProcessingNumberParameterType.Double, defaultValue=batchmod.DEFAULT_PAUSE_S, minValue=0.0, maxValue=30.0))
         self.addParameter(QgsProcessingParameterFeatureSink(OUTPUT, "Terrain clearance (batch)", Qgis.ProcessingSourceType.VectorLine))
         self.addParameter(QgsProcessingParameterFileDestination(CSV, "CSV export (optional)", "CSV files (*.csv)", optional=True, createByDefault=False))
 
@@ -119,7 +130,7 @@ class TerrainClearanceBatch(QgsProcessingAlgorithm):
         count = source.featureCount()
         if count > limit:
             return False, (f"The input has {count} links, over the limit of {limit} for one run. Select fewer links, or raise the limit (at most {batchmod.HARD_MAX_LINKS}); "
-                           "each link makes one elevation request and the provider rate-limits.")
+                           "each link requests up to 500 terrain points and the provider rate-limits.")
         return True, ""
 
     def _links(self, source, context, feedback):
@@ -231,6 +242,9 @@ class TerrainClearanceBatch(QgsProcessingAlgorithm):
     def _finish(self, result, dest_id, parameters, context, feedback):
         counts = result.counts()
         feedback.pushInfo("Done: " + ", ".join(f"{s} {counts[s]}" for s in batchmod.ALL_STATUSES if counts[s]) + (" (cancelled)" if result.canceled else ""))
+        self._warning = batchmod.transient_warning(result)
+        if self._warning:
+            feedback.pushWarning(self._warning)
 
         outputs = {OUTPUT: dest_id}
         csv_path = self.parameterAsFileOutput(parameters, CSV, context) if parameters.get(CSV) not in (None, "") else None

@@ -24,6 +24,8 @@ obstruction location than in 2.0.4.**
   near-antenna note also appears on an AT RISK verdict.
 - A licence that files more than one antenna height says so. An FCC height of exactly 6.1 m is noted as a possible form default.
 
+- The elevation service limits terrain points per minute: a batch can leave links NO DATA (HTTP 429). Velorona now warns at the end of the run; re-run in a minute (heights already fetched are cached while QGIS stays open). The pause between links now defaults to 5 s.
+
 ### Fixed
 - The critical point, its coordinates and the "Inspect" line name the point that decided the verdict, not a lower point next to an antenna.
 - The terrain frequency source is stated as it is. A licence record's frequency is Observed, with the ISED or FCC source; a typed or default
