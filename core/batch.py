@@ -2,7 +2,7 @@
 
 There is no second calculation here. Each link goes through exactly the code a single selected link goes through (core/engines/terrestrial.build_link_params +
 analyze_link_record), with exactly the values the single-link dialog would pre-fill and the user accept untouched: the record's own highest published frequency
-(typed Observed), the record's own antenna heights where the record carries them (Observed), otherwise the 30 m default (Assumed). So a batch row for a link equals
+(typed Observed), the record's own antenna heights where the record carries them (Observed), otherwise NO DATA (no height is assumed). So a batch row for a link equals
 the independent single-link result for that link (tests/test_terrain_batch.py compares them field by field on the shared parity fixtures). What is batch-only:
 the row index, the run time, the status of links that were not attempted, and the rule below.
 
@@ -340,7 +340,7 @@ def batch_to_csv(batch: BatchResult) -> str:
     else:
         inputs = [
             "Each row is the same calculation as selecting that link and running Terrestrial Path Clearance with the dialog's pre-filled values: the record's own highest published "
-            "frequency (Observed) and the record's own antenna heights where it carries them (Observed), otherwise 30 m (Assumed). Heights and a frequency_ghz column on a layer "
+            "frequency (Observed) and the record's own antenna heights where it carries them (Observed), otherwise the row is NO DATA (no height is assumed). Heights and a frequency_ghz column on a layer "
             "that is not an ISED or FCC licence record are your data: used, and typed Assumed.",
             ("A link without a published or per-link frequency is NO DATA in a batch" + (f", unless the fallback frequency {batch.fallback_frequency_ghz:g} GHz (Assumed) was given."
                                                                                           if batch.fallback_frequency_ghz is not None else

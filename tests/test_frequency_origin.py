@@ -159,7 +159,7 @@ def test_terrain_export_carries_identity_convention_and_data_source():
     assert "aei-link-clearance 0." in pre
     assert "Earth-curvature convention: bulge-added-to-terrain" in pre
     assert ATTRIBUTION in pre and "source file dated 2026-09-27" in pre and "pack built 2026-10-03" in pre
-    assert "not a field measurement" in pre and "30 m default" in pre and "sha256 177254c8" in pre
+    assert "not a field measurement" in pre and "otherwise no height is assumed" in pre and "30 m" not in pre and "sha256 177254c8" in pre
 
 
 def test_canadian_export_names_its_register_and_snapshot_hash():

@@ -98,7 +98,7 @@ def source_lines(attrs) -> list:
         if attrs.get("pack_input_sha256"):
             out[-1] += f"; input file sha256 {attrs['pack_input_sha256']}"
         out.append("Nature of the data: licensee-reported record data from a public register, not a field measurement; "
-                   "antenna heights are not in the record (30 m default, Assumed).")
+                   "antenna heights are the record's where the pack carries them (Observed); otherwise no height is assumed.")
         return out
     if attrs.get("source"):
         out = [f"Data source: {attrs['source']}"]

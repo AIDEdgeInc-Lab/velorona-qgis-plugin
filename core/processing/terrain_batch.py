@@ -73,7 +73,7 @@ class TerrainClearanceBatch(QgsProcessingAlgorithm):
             "metres above ground, GHz). Each row's own heights and frequency are used and typed Assumed (your data, never Observed); its link_id and row "
             "number are kept. A row that is not usable (not a number, coordinate out of range, Site A = Site B, repeated link_id) is NO DATA with the reason.\n\n"
             "Each row is the same calculation as selecting that link and running Analyze: Terrestrial Path Clearance with the pre-filled values: the record's own highest published "
-            "frequency (Observed) and the record's own antenna heights where it carries them (Observed), otherwise 30 m (Assumed).\n\n"
+            "frequency (Observed) and the record's own antenna heights where it carries them (Observed), otherwise the row is NO DATA: no height is assumed.\n\n"
             "Status per link: CLEAR, WATCH, AT RISK, CRITICAL (terrain result; WATCH below a provisional 1.3 clearance ratio); NO DATA (a required input is missing or invalid, or "
             "elevation data could not be retrieved -- the reason is in the table; nothing is guessed); ERROR (unexpected failure for that link); NOT RUN (over the limit or cancelled). "
             "One link failing never stops the others.\n\n"
