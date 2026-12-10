@@ -26,6 +26,7 @@ from core.countries import usa  # noqa: E402
 from core.presentation.terrain import terrain_status  # noqa: E402
 from core.engines import terrestrial as TR  # noqa: E402
 from core.validation import NoDataError  # noqa: E402
+import usa_pack_builder  # noqa: E402
 
 
 def test_no_height_is_pre_filled():
@@ -84,3 +85,12 @@ def test_near_antenna_ground_alone_gives_watch_not_red():
     status, reason, _ = terrain_status(result)
     assert status == "WATCH" and reason.startswith("Check near-site obstruction")
     assert terrain_status(terrain(10, block=[5])[0])[0] == "CRITICAL"
+
+
+@pytest.mark.parametrize("extra, varies", [({"hv": 1}, True), ({}, False)])
+def test_us_pack_says_when_a_licence_files_several_heights(tmp_path, extra, varies):
+    pack = usa_pack_builder.tiles()
+    pack["40_-106"]["links"][0].update(ha=48.8, hb=30.0, **extra)
+    idx = usa_pack_builder.index(pack, heights={"field": "FCC AN height to centre"})
+    link = usa.UsaPackProvider(usa_pack_builder.write_pack(tmp_path, pack, idx)).load_bbox((-106.0, 40.0, -105.0, 40.9)).links[0]
+    assert ("more than one antenna height" in link["height_source"]) is varies

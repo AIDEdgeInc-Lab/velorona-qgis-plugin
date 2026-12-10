@@ -244,6 +244,9 @@ def _validate_tile(tile, key: str) -> dict:
 # ---------------------------------------------------------------------------------------------------------------------------------
 # Provider
 # ---------------------------------------------------------------------------------------------------------------------------------
+HEIGHT_VARIES = "; the licence files more than one antenna height, the lowest-numbered path's is used"     # the Map's words
+
+
 class UsaPackProvider:
     country = "US"
 
@@ -359,7 +362,9 @@ class UsaPackProvider:
                     "source_file_updated": meta.source_file_updated, "pack_input_sha256": input_sha,
                     # Pack builder >= 1.1.0: FCC record antenna heights (ha/hb). Older packs carry none and nothing is filled in.
                     "site_a_height_m": lk.get("ha") if height_field else None, "site_b_height_m": lk.get("hb") if height_field else None,
-                    "height_source": height_field if height_field and (lk.get("ha") is not None or lk.get("hb") is not None) else None,
+                    # "hv": the licence files more than one antenna height at an end (the Map says so on the verdict).
+                    "height_source": (height_field + (HEIGHT_VARIES if lk.get("hv") == 1 else "")
+                                      if height_field and (lk.get("ha") is not None or lk.get("hb") is not None) else None),
                 }
                 for site in (a, b):
                     site_freqs[site["id"]].update(lk["f"])
