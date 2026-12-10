@@ -162,7 +162,7 @@ def test_details_state_where_a_link_record_run_got_its_heights_and_frequency():
     brief = T.terrain_brief(res)
     facts = {f.label: f for f in brief.technical}
     assert facts["Antenna height A"].comparison.startswith("observed: ISED record")
-    assert "entered by the user" not in facts["Antenna height A"].comparison
+    assert "entered by you" not in facts["Antenna height A"].comparison
     assert facts["Antenna height B"].comparison.startswith("assumed:")
     assert facts["Analysis frequency"].comparison.startswith("observed: ISED record")
     assert brief.data["frequency_origin_text"].startswith("observed: ISED record")

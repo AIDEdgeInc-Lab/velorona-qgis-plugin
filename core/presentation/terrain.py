@@ -238,7 +238,7 @@ def terrain_brief(result) -> Brief:
 
 
 def _origin(from_feature: bool) -> str:
-    return "from the feature's own attribute" if from_feature else "entered by the user (default shown, user-confirmed)"
+    return "from the feature's own attribute" if from_feature else "entered by you in the analysis dialog"
 
 
 def _height_origin_text(result, which: str, from_feature: bool) -> str:
