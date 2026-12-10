@@ -34,6 +34,10 @@ def _e(value) -> str:
     return html.escape(str(value)) if value is not None else ""
 
 
+def _note(brief) -> str:
+    return f" {_e(brief.status_note)}" if brief.status_note else ""
+
+
 def status_badge(status: str) -> str:
     return f"<span class='pill' style='color:{STATUS_COLORS.get(status, theme.TEXT)}; font-size:15px'>{_e(status)}</span>"
 
@@ -95,7 +99,7 @@ def _header(brief: Brief) -> str:
         reason = re.sub(r"^\s*NO DATA(?:\s*\([^)]*\))?\s*:\s*", "", reason)
     return (f"<div class='kicker'>{_e(brief.title)}</div>"
             f"<h3>{_e(brief.heading or brief.location)}</h3>"
-            f"<p>{status_badge(brief.status)} &nbsp;{_e(reason)}{_guide_link(reason) if brief.status == NO_DATA else ''}</p>")
+            f"<p>{status_badge(brief.status)}{_note(brief)} &nbsp;{_e(reason)}{_guide_link(reason) if brief.status == NO_DATA else ''}</p>")
 
 
 def _answer_line(brief: Brief) -> str:

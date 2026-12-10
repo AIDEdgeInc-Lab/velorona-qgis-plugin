@@ -24,7 +24,8 @@ from __future__ import annotations
 import math
 from .. import elevation_source
 from .model import link_title, AT_RISK, CLEAR, CRITICAL, NO_DATA, NOT_DETERMINED, WATCH, Brief, Fact, exact, fmt, signed
-from ..terrain_rules import near_site_text
+from ..record_source import TYPED_HEIGHT_PREFIXES
+from ..terrain_rules import decided_point, near_site_text
 
 # Mirrors of library constants, kept in sync by tests/test_presentation_terrain.py
 # so this module stays importable without the aei_* packages (QGIS-free tests).
@@ -41,12 +42,8 @@ ELEVATION_SOURCE = "Open-Meteo Elevation API (Copernicus DEM GLO-90, 90 m surfac
 
 
 def critical_point(r):
-    """The profile point the library chose as critical: the interior sample
-    with the lowest fraction-of-Fresnel-zone clearance (terrain.analyze_link)."""
-    interior = [p for p in r.profile if p.percent_fresnel_clear is not None]
-    if interior:
-        return min(interior, key=lambda p: p.percent_fresnel_clear)
-    return r.profile[len(r.profile) // 2] if r.profile else None
+    """The point that decided the verdict: the lowest fraction-of-Fresnel-zone clearance, not counting points next to an antenna."""
+    return decided_point(r)
 
 
 def terrain_status(r) -> tuple:
@@ -57,6 +54,9 @@ def terrain_status(r) -> tuple:
 
     available, required = r.terrain_clearance_m, r.required_clearance_m
     margin = available - required
+    # The Map puts the near-antenna note in front of every verdict that has one, red and orange included.
+    near = near_site_text(r)
+    before = f"{near} Rest of the path: " if near else ""
 
     if r.los_status == "obstructed":
         if available < 0:
@@ -65,17 +65,36 @@ def terrain_status(r) -> tuple:
         else:
             reason = (f"Clearance is {fmt(available)} m at the tightest point, less than half of the "
                       f"{fmt(required)} m required.")
-        return (CRITICAL, reason, "The terrain blocks or nearly blocks the path.")
+        return (CRITICAL, before + reason, "The terrain blocks or nearly blocks the path.")
     if r.los_status == "marginal":
-        return (AT_RISK, f"Clearance is {fmt(-margin)} m below the required minimum at the tightest point.",
+        return (AT_RISK, before + f"Clearance is {fmt(-margin)} m below the required minimum at the tightest point.",
                 "Terrain is closer to the path than recommended.")
-    if near_site_text(r):       # never red from near-antenna points alone
-        return (WATCH, near_site_text(r), "Check for an obstruction next to the antenna.")
+    if near:       # never red from near-antenna points alone
+        return (WATCH, near, "Check for an obstruction next to the antenna.")
     if r.clearance_ratio < COMFORTABLE_MARGIN_RATIO:
         return (WATCH, "Clearance is above the minimum, but the margin is small.",
                 "Terrain clears the path, with little room to spare.")
     return (CLEAR, "Available terrain clearance is well above the required minimum.",
             "Terrain is well above the required clearance.")
+
+
+def heights_by_user(result) -> bool:
+    """True when the person typed at least one antenna height for this run (the Map's ``heightsByUser``). A record's own height and a column of
+    the user's own layer are not "typed"."""
+    origins = getattr(result, "height_origins", None)
+    if origins:
+        return any(source.startswith(TYPED_HEIGHT_PREFIXES) for _kind, source in origins.values())
+    return not (result.site_a_height_from_feature and result.site_b_height_from_feature)
+
+
+def outcome_note(result) -> str:
+    """The qualifiers shown after the status, same words and order as the Map's terrainOutcomeText. Empty when there is none."""
+    r = result.result
+    if not r.profile:
+        return ""
+    parts = [("(near threshold: verify)", r.near_threshold), ("(check near-site obstruction)", near_site_text(r)),
+             ("(your antenna heights)", heights_by_user(result))]
+    return " ".join(text for text, on in parts if on)
 
 
 def ratio_value(r) -> str:
@@ -106,10 +125,7 @@ def margin_phrase(available: float, required: float) -> str:
     return text
 
 
-def terrain_explanation(r) -> str:
-    """The sentence shown wherever the library's explain() used to be shown: a
-    direct physical comparison, with the ratio as a multiple and no percentages.
-    The library's own explain() text is still produced and kept in the data."""
+def _explanation(r) -> str:
     if not r.profile:
         return "Elevation data could not be retrieved for this path."
     avail, req = r.terrain_clearance_m, r.required_clearance_m
@@ -127,6 +143,13 @@ def terrain_explanation(r) -> str:
         text += (f" A difference of about {fmt(ELEVATION_UNCERTAINTY_M, 0)} m in elevation could change the "
                  f"result; verify with a survey before relying on it.")
     return text
+
+
+def terrain_explanation(r) -> str:
+    """The sentence shown wherever the library's explain() used to be shown: a direct physical comparison, with the ratio as a multiple and no
+    percentages; the near-antenna note comes first when there is one. The library's own explain() text is still produced and kept in the data."""
+    near = near_site_text(r)
+    return f"{near} Rest of the path: {_explanation(r)}" if near else _explanation(r)
 
 
 def terrain_brief(result) -> Brief:
@@ -194,7 +217,7 @@ def terrain_brief(result) -> Brief:
 
     return Brief(
         kind="terrain", title="Terrain clearance", location=location, heading=heading, status=status, reason=reason, answer=answer,
-        key_facts=key_facts, technical=technical, evidence=evidence, caveats=caveats, inspect=inspect,
+        key_facts=key_facts, technical=technical, evidence=evidence, caveats=caveats, inspect=inspect, status_note=outcome_note(result),
         data={
             "link_id": r.link_id, "distance_km": r.distance_km, "bearing_deg": r.bearing_deg,
             "frequency_ghz": r.frequency_ghz, "frequency_origin_text": frequency_origin_text(result), "k_factor": r.k_factor,

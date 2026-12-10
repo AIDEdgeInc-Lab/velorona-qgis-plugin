@@ -94,7 +94,7 @@ def _summary(result, ctx: AskContext, generated: str) -> Sheet:
     if t is not None:
         rows += [
             ["Link", t.location, "Direction of analysis: Site A to Site B"],
-            ["Link status", _status_cell(t.status), t.reason],
+            ["Link status", _status_cell(t.status), " ".join(filter(None, (t.status_note, t.reason)))],
             ["Plain-language answer", t.answer, ""],
             ["Distance", t.key_facts[0].value, "Link distance"],
             ["Frequency", f"{_g(t.data['frequency_ghz'])} GHz", f"Analysis frequency ({t.data.get('frequency_origin_text', 'entered by the user')})"],
@@ -169,7 +169,7 @@ def _link_analysis(ctx: AskContext) -> Sheet:
     if t is None:
         return _note("LINK ANALYSIS", "Terrain clearance was not run. Use Terrestrial Path Clearance on two sites.")
     rows = [header("Item", "Value", "Unit", "Compared with", "Meaning"),
-            ["Status", _status_cell(t.status), "", "", t.reason]]
+            ["Status", _status_cell(t.status), "", "", " ".join(filter(None, (t.status_note, t.reason)))]]
     for label, key, unit, numfmt, compared, meaning in _TERRAIN_ROWS:
         value = t.data.get(key)
         if key == "samples" and t.data.get("elevation_source") and "Open-Meteo" not in t.data["elevation_source"]:

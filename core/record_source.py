@@ -97,6 +97,10 @@ def frequency_origin(record_ghz: Optional[float], record_note: str, used_ghz: fl
             f"{used_ghz:g} GHz was entered instead.")
 
 
+# How a height the person typed in the analysis dialog is described (also how the outcome line knows to say "(your antenna heights)").
+TYPED_HEIGHT_PREFIXES = ("User-provided (entered by you", "User override via analysis dialog")
+
+
 def height_origin(record_m: Optional[float], used_m: float, record_source: str = "", user_m: Optional[float] = None,
                   user_where: str = "") -> Tuple[str, str]:
     """('Observed' | 'Assumed', source text) for an antenna height actually used in an analysis.

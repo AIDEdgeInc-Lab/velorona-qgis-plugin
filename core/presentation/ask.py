@@ -139,7 +139,7 @@ def _clearance_sentences(t: Brief) -> str:
 def _why(q, ctx) -> Answer:
     brief = _pick(q, ctx)
     ev = [f.value for f in brief.evidence[:1]] + [f"{f.label}: {f.value}" for f in brief.key_facts[:3]]
-    return Answer(f"{brief.title} is {brief.status}.\n{brief.reason}", ev)
+    return Answer(f"{brief.title} is {' '.join(filter(None, (brief.status, brief.status_note)))}.\n{brief.reason}", ev)
 
 
 def _clearance(q, ctx) -> Answer:

@@ -57,7 +57,7 @@ import pytest  # noqa: E402
 @pytest.fixture(autouse=True)
 def _frozen_profiles_have_50_points(request, monkeypatch):
     """These modules feed frozen 50-point elevation profiles; the sample-count rule has its own tests (test_height_needed.py)."""
-    if request.module.__name__.split(".")[-1] in ("test_height_needed",):
+    if request.module.__name__.split(".")[-1] in ("test_height_needed", "test_rc_terrain_rules"):
         return
     try:
         from core import terrain_rules

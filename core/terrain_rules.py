@@ -60,6 +60,19 @@ def apply_near_site_rule(result: LinkClearanceResult) -> SiteAwareResult:
     return SiteAwareResult(**values)
 
 
+def decided_point(r):
+    """The profile point that decided the verdict. With the near-antenna rule that is the lowest point further than 200 m from either antenna,
+    even when a point next to an antenna is lower (that one is reported by near_site_text instead)."""
+    interior = [p for p in r.profile if p.percent_fresnel_clear is not None]
+    if not interior:
+        return r.profile[len(r.profile) // 2] if r.profile else None
+    distance = getattr(r, "distance_km", None)
+    if distance is not None:
+        near_km = min(NEAR_SITE_KM, distance / 4)
+        interior = [p for p in interior if near_km < p.distance_from_a_km < distance - near_km] or interior
+    return min(interior, key=lambda p: p.percent_fresnel_clear)
+
+
 def near_site_text(result) -> str:
     """"" unless the near-site rule flagged this result."""
     where = getattr(result, "near_site_distance_km", None)

@@ -114,6 +114,7 @@ class Brief:
     heading: str = ""       # on-screen link title (authorization number + endpoints); `location` stays as exported
     caveats: List[str] = field(default_factory=list)
     inspect: str = ""       # what a technician should look at
+    status_note: str = ""   # qualifiers shown after the status ("(your antenna heights)"); the status itself stays one of the five
     # Raw numbers behind the text, un-rounded, for Ask and for the workbook's
     # exact-match test. Keys are stable identifiers.
     data: Dict[str, Any] = field(default_factory=dict)

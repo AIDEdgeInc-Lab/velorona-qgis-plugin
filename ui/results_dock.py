@@ -37,6 +37,7 @@ from qgis.PyQt.QtWidgets import (
     QWidget,
 )
 
+from ..core.presentation.terrain import heights_by_user
 from ..core.terrain_rules import near_site_text
 from ..core import attribution, eccc_coverage, elevation_source, messages
 from ..core.export import NotExportable, result_to_csv, result_to_xlsx
@@ -531,6 +532,8 @@ def _render_terrestrial(result) -> str:
     badge = f"<b style='color:{status_color}'>{_esc((r.near_threshold and 'NEAR THRESHOLD') or r.los_status.upper())}</b>"
     if near_site_text(r):
         badge += f"<p><b>{_esc(near_site_text(r))}</b></p>"
+    if heights_by_user(result):
+        badge += " (your antenna heights)"
 
     height_a_note = "from feature attribute" if result.site_a_height_from_feature else "entered by you in the analysis dialog"
     height_b_note = "from feature attribute" if result.site_b_height_from_feature else "entered by you in the analysis dialog"

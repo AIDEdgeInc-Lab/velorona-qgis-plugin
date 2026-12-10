@@ -26,7 +26,7 @@ from .evidence_record import identity_lines, source_lines
 from .presentation import freshness
 from .presentation.registry import REFERENCE as REFERENCE_DEM
 from .record_source import record_labels
-from .presentation.terrain import ratio_meaning, ratio_value, terrain_explanation, terrain_status
+from .presentation.terrain import outcome_note, ratio_meaning, ratio_value, terrain_explanation, terrain_status
 from .presentation.weather import weather_status
 
 EVIDENCE_HEADER = ["Evidence", "Type", "Source", "Observation-Input", "Calculated result", "Interpretation"]
@@ -370,7 +370,7 @@ def _terrestrial_to_csv(result) -> str:
         _evidence_row("Line-of-sight status", "Inferred", "aei_link_clearance",
                       interpretation=("NEAR THRESHOLD" if r.near_threshold else r.los_status.upper())),
         _evidence_row("Terrain status", "Inferred", "Canonical status model (clear below a provisional clearance ratio of 1.3 = WATCH; near threshold is a flag, not a status)",
-                      interpretation=(lambda s: f"{s[0]} -- {s[1]}" + (" Near threshold: verify with a survey." if r.near_threshold else ""))(terrain_status(r))),
+                      interpretation=(lambda s: " ".join(filter(None, (s[0], outcome_note(result)))) + f" -- {s[1]}")(terrain_status(r))),
         _evidence_row("Explanation", "Inferred", "Velorona presentation of the aei_link_clearance result",
                       interpretation=terrain_explanation(r)),
     ]
