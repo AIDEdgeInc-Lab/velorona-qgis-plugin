@@ -281,8 +281,9 @@ def _ratio_note(r) -> str:
 
 def _exposure_text(e) -> str:
     """Exposure ratio with its baseline and the dB it stands for."""
-    return (f"{e.exposure_ratio * 100:.1f}% of the fade margin "
-            f"({e.attenuation.predicted_attenuation_db:.2f} dB of {_exact(e.link.fade_margin_db)} dB)")
+    from .presentation.bands import db_below_text, exact_attenuation_db, exact_ratio, ratio_pct_text
+    return (f"{ratio_pct_text(exact_ratio(e))}% of the fade margin "
+            f"({db_below_text(exact_attenuation_db(e), e.link.fade_margin_db)} dB of {_exact(e.link.fade_margin_db)} dB)")
 
 
 def result_to_xlsx(result) -> bytes:

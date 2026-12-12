@@ -20,6 +20,7 @@ from typing import Dict, Optional
 
 from .. import eccc_coverage, evidence_record, weather_freshness
 from . import history as hist
+from .bands import exact_attenuation_db, exact_ratio, ratio_pct_text
 from .model import (AT_RISK, CLEAR, CRITICAL, NO_DATA, NOT_DETERMINED, WATCH, Brief, Fact, SiteWeather, link_title,
                     exact, fmt, signed)
 
@@ -54,7 +55,7 @@ def weather_status(exp, withheld: Optional[str] = None) -> tuple:
                 "No answer: there is no weather data for this link.")
     fade = exp.attenuation.predicted_attenuation_db
     margin = exp.link.fade_margin_db
-    if fade >= margin:
+    if exact_attenuation_db(exp) >= margin:   # the unrounded dB: a margin of 32 dB is not used up by 31.996 dB
         return (CRITICAL, f"Estimated rain fade ({fmt(fade)} dB) is larger than the fade margin ({fmt(margin, 0)} dB).",
                 "At the model rain rate, the estimated rain loss is at or above the stated fade margin.")
     if exp.severity == "high":
@@ -161,7 +162,7 @@ def exposure_brief(mw, param_origins: Optional[dict] = None, weather_error: Opti
         Fact("Path", f"{fmt(att.path_length_km, 2)} km", f"{exact(link.frequency_ghz)} GHz, {link.polarization} polarization"),
     ]
     technical = [
-        Fact("Exposure ratio", f"{exp.exposure_ratio * 100:.1f}% of fade margin used",
+        Fact("Exposure ratio", f"{ratio_pct_text(exact_ratio(exp))}% of fade margin used",
              "estimated rain fade / fade margin", "Library bands: WATCH from 30%, AT RISK from 70%"),
         Fact("Specific attenuation", f"{att.specific_attenuation_db_km:.4f} dB/km", f"k={att.k:g}, α={att.alpha:g}",
              "Rain loss per kilometre (ITU-R P.838-3)"),
