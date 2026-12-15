@@ -141,6 +141,10 @@ The ISED Fixed Service and SatNOGS snapshots the Explore step needs are
 bundled in `data/` — no extra download or configuration. The USA data pack is
 not bundled (see Data sources).
 
+Ground-station data: [SatNOGS Network](https://network.satnogs.org/) (SatNOGS / Libre Space Foundation), licensed
+[CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/); modified by AID Edge Inc. (fields selected and renamed, e-mail
+addresses removed). This licence covers that dataset only, not the plugin's code. Details: `data/satnogs_snapshot.LICENSE.txt`.
+
 ## Dark workspace
 
 Velorona's dock inherits the QGIS palette and hard-codes no background

@@ -22,7 +22,8 @@ REQUIRED = ["velorona/__init__.py", "velorona/metadata.txt", "velorona/plugin.py
             "velorona/core/evidence_record.py", "velorona/core/validation.py", "velorona/core/engines/terrestrial.py",
             "velorona/core/batch.py", "velorona/core/processing/provider.py", "velorona/core/processing/terrain_batch.py",
             "velorona/vendor_bootstrap.py", "velorona/THIRD_PARTY_LICENSES", "velorona/LICENSE-GPL-3.0.txt", "velorona/_vendor/VENDOR_MANIFEST.json", "velorona/_vendor/THIRD_PARTY_LICENSES",
-            "velorona/PATCHES.md", "velorona/_vendor/PATCHES.md"]
+            "velorona/PATCHES.md", "velorona/_vendor/PATCHES.md",
+            "velorona/data/satnogs_snapshot.json", "velorona/data/satnogs_snapshot.LICENSE.txt"]   # 2.1.1: the CC BY-SA notice travels with the data
 BINARY_SUFFIXES = (".so", ".pyd", ".dll", ".dylib", ".exe")
 ALLOWED_PRIVATE_LOOKING = {"velorona/_vendor/_fallback/certifi/cacert.pem"}      # public CA bundle (certifi), not a key
 SECRET_PATTERNS = [re.compile(p) for p in (r"ghp_[A-Za-z0-9]{20,}", r"github_pat_[A-Za-z0-9_]{20,}", r"gh[osu]_[A-Za-z0-9]{20,}", r"AKIA[0-9A-Z]{16}",

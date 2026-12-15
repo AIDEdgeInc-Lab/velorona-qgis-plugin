@@ -28,6 +28,13 @@ Licence compatibility with GPL-2.0-or-later:
     (full text: LICENSE-GPL-3.0.txt). The four libraries themselves stay Apache-2.0.
     These four packages are published by AID Edge Inc., the author of this plugin.
 
+Third-party data (a separate licence; it covers the data file only, not the software above)
+  data/satnogs_snapshot.json   SatNOGS Network ground stations (https://network.satnogs.org/), a SatNOGS / Libre Space Foundation project.
+                               Licence: CC BY-SA 4.0, https://creativecommons.org/licenses/by-sa/4.0/ (the SatNOGS Network API data are
+                               "freely distributed under the CC BY-SA license"). Modified by AID Edge Inc.: fields selected and renamed,
+                               e-mail addresses in station name and owner fields removed. Full notice and the list of modifications:
+                               data/satnogs_snapshot.LICENSE.txt and the file's own metadata. The modified data stay under CC BY-SA 4.0.
+
 Modified files (since 2.0.2). The plugin site's security scan (Bandit) covers every .py file in the ZIP, so a few vendored files are removed or
 changed after the sha256-verified wheels are unpacked. The MIT licences of these packages allow modification; every licence and copyright
 notice is kept unchanged. Each changed line is marked "Velorona patch, see PATCHES.md". Details and reasons: PATCHES.md.

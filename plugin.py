@@ -984,12 +984,15 @@ class VeloronaPlugin:
             stations = space_public.load_ground_station_snapshot(stats=gs_stats)
             context_layers.append(self._ensure_public_layer(
                 layer_helpers.SOURCE_GROUND_STATIONS, space_group, visible=False, kind="ground-station",
-                build=lambda: layer_helpers.build_point_layer(
+                build=lambda: layer_helpers.set_data_licence(layer_helpers.build_point_layer(
                     NAME_GROUND, stations, space_public.GROUND_STATION_FIELDS,
                     layer_color("ground-stations", dark), kind="ground-station",
                     abstract=f"{space_public.SOURCE_SATNOGS} (retrieved {gs_stats.get('retrieved_at')}; not a live feed). Worldwide amateur/educational ground "
                              f"stations, not licensed telecom sites. {gs_stats.get('unlocated', 0):,} of {gs_stats.get('total', 0):,} stations have no recorded location "
-                             "(the source reports them at 0,0) and are not drawn."),
+                             "(the source reports them at 0,0) and are not drawn. "
+                             f"{gs_stats.get('attribution')} Details: data/satnogs_snapshot.LICENSE.txt."),
+                    f"{gs_stats.get('licence')} {gs_stats.get('licence_url')}",
+                    f"{gs_stats.get('source_project')}: SatNOGS Network ({gs_stats.get('source_site')}); modified by AID Edge Inc."),
                 refresh=lambda lyr: layer_helpers.replace_point_features(
                     lyr, stations, space_public.GROUND_STATION_FIELDS)))
             self._set_note(

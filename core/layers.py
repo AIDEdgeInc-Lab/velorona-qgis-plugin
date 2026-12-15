@@ -586,6 +586,15 @@ def set_abstract(layer: QgsVectorLayer, abstract: str) -> None:
     layer.setMetadata(metadata)
 
 
+def set_data_licence(layer: QgsVectorLayer, licence: str, rights: str) -> QgsVectorLayer:
+    """Records a third-party data licence in the layer's metadata (Layer Properties -> Metadata -> Access: licences, rights)."""
+    metadata = layer.metadata()
+    metadata.setLicenses([licence])
+    metadata.setRights([rights])
+    layer.setMetadata(metadata)
+    return layer
+
+
 def _point_symbol(color_hex: str) -> QgsMarkerSymbol:
     color = QColor(color_hex)
     color.setAlpha(MARKER_ALPHA)

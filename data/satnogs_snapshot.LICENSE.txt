@@ -1,0 +1,15 @@
+SatNOGS ground-station dataset (satnogs_snapshot.json)
+
+Source:   SatNOGS Network, https://network.satnogs.org/
+Project:  SatNOGS / Libre Space Foundation
+Data API: https://network.satnogs.org/api/stations/ (retrieved 2026-09-08; 4,461 stations)
+Licence:  Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0)
+          https://creativecommons.org/licenses/by-sa/4.0/
+          Full legal code: https://creativecommons.org/licenses/by-sa/4.0/legalcode.en
+          The SatNOGS Network API documentation states: "All API data are freely distributed under the CC BY-SA license."
+          (https://docs.satnogs.org/projects/satnogs-network/en/latest/api.html)
+
+Modifications: Adapted by AID Edge Inc. from the SatNOGS Network stations API (retrieved 2026-09-08): (1) only these station fields are kept: id, name, lat, lng, altitude_m, qthlocator, antenna, owner, status, observations, success_rate, last_seen, min_horizon_deg; the API's other fields are omitted; (2) renamed: altitude to altitude_m, min_horizon to min_horizon_deg, and in each antenna frequency to frequency_hz and frequency_max to frequency_max_hz; antenna_type is omitted (antenna_type_name is kept); (3) the station list is wrapped in an object with this source and licence information; (4) 2026-12-14: e-mail addresses that appeared in station name or owner fields are replaced with [email removed]. No coordinate or other value was changed.
+
+Scope: CC BY-SA 4.0 applies to this station dataset and to modified versions of it only. It does not apply to the Velorona software (Velorona Map, Velorona for QGIS), which is licensed separately.
+No warranty: the data are provided as-is, as stated in the licence (section 5).

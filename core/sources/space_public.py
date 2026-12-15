@@ -185,5 +185,8 @@ def load_ground_station_snapshot(path: str = GROUND_STATIONS_SNAPSHOT_PATH, stat
             "retrieved_at": raw.get("retrieved_at"),
         })
     if stats is not None:
-        stats.update({"total": len(raw["stations"]), "unlocated": unlocated, "retrieved_at": raw.get("retrieved_at")})
+        stats.update({"total": len(raw["stations"]), "unlocated": unlocated, "retrieved_at": raw.get("retrieved_at"),
+                      # CC BY-SA 4.0 attribution of the station data, read from the dataset itself (data/satnogs_snapshot.LICENSE.txt has the full text)
+                      "licence": raw.get("licence"), "licence_url": raw.get("licence_url"), "source_site": raw.get("source_site"),
+                      "source_project": raw.get("source_project"), "attribution": raw.get("attribution")})
     return stations
