@@ -8,7 +8,7 @@ Table is never shown for these kinds.
 
 Every section is labeled Observed / Calculated / Inferred consistently
 across analysis kinds (terrestrial and microwave both, not just
-microwave -- see docs/EVIDENCE_EXPORT_AUDIT.md item 2). Fields a source
+microwave -- see docs/EVIDENCE_EXPORT_AUDIT.md item 2 in the source repository). Fields a source
 genuinely tracks but doesn't have a value for on this record render
 "Not determined", never a silent gap (item 4); fields a source doesn't
 track at all for that record's kind stay omitted (that's not a gap, it's
@@ -522,7 +522,7 @@ def _render_ground_station_feature(entry) -> str:
 # Terrestrial Path Clearance result -- Observed/Calculated/Inferred
 # sections, same vocabulary as the microwave renderer below (previously
 # labeled "Path"/"Result"/"Terrain-Elevation" with no O/C/I type at all --
-# see docs/EVIDENCE_EXPORT_AUDIT.md item 2).
+# see docs/EVIDENCE_EXPORT_AUDIT.md item 2 in the source repository).
 # ---------------------------------------------------------------------
 
 def _render_terrestrial(result) -> str:

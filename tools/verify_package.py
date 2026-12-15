@@ -28,10 +28,18 @@ ALLOWED_PRIVATE_LOOKING = {"velorona/_vendor/_fallback/certifi/cacert.pem"}     
 SECRET_PATTERNS = [re.compile(p) for p in (r"ghp_[A-Za-z0-9]{20,}", r"github_pat_[A-Za-z0-9_]{20,}", r"gh[osu]_[A-Za-z0-9]{20,}", r"AKIA[0-9A-Z]{16}",
                                            r"-----BEGIN [A-Z ]*PRIVATE KEY-----", r"xox[baprs]-[A-Za-z0-9-]{10,}", r"sk-[A-Za-z0-9]{32,}")]
 # Plugin's own files only (vendored packages are third-party code and legitimately mention e.g. localhost in docstrings).
-LOCAL_PATTERNS = [re.compile(p) for p in (r"/Users/[A-Za-z]", r"/home/[a-z]", r"[A-Za-z]:\\Users\\", r"/private/tmp/", r"\.pages\.dev",
+LOCAL_PATTERNS = [re.compile(p) for p in (r"_private/", r"/Users/[A-Za-z]", r"/home/[a-z]", r"[A-Za-z]:\\Users\\", r"/private/tmp/", r"\.pages\.dev",
                                           r"trycloudflare\.com", r"localhost:\d", r"127\.0\.0\.1:\d", r"velorona-repos")]
 FORBIDDEN_PREFIX = ["velorona/tests/", "velorona/parity/", "velorona/tools/", "velorona/examples/", "velorona/docs/acceptance/", "velorona/docs/FINALIZATION_STATUS.md", "velorona/docs/UI_INTEGRATION_AUDIT.md", "velorona/.git", "velorona/dist/", "velorona/docs/_"]
 MAX_FILE_BYTES = 20 * 1024 * 1024
+# 2.1.1 hygiene: agent/development files and internal engineering documents never ship (they stay in the public repository).
+DEV_FILES = {"velorona/CLAUDE.md", "velorona/AGENTS.md", "velorona/SESSION_HANDOFF.md", "velorona/requirements-dev.txt",
+             "velorona/docs/QUALITY.md", "velorona/docs/EVIDENCE_EXPORT_AUDIT.md"}
+ENV_SUFFIXES = (".env", ".dev.vars", ".envrc", ".netrc", ".npmrc", ".pypirc")
+# Contact data in the plugin's own files: only the company contact may appear; any other address (a personal mailbox, or one copied from a
+# third-party dataset such as the SatNOGS stations list) is a finding. Vendored packages keep their authors' published addresses.
+EMAIL = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}")
+ALLOWED_EMAILS = {"map@velorona.ai"}
 
 
 def main(path, expected=None):
@@ -53,6 +61,10 @@ def main(path, expected=None):
         if i.filename not in ALLOWED_PRIVATE_LOOKING and any(p in ("_private", "private", "secrets", "audit", "backup") or p.endswith((".pem", ".key", ".p12")) or p.startswith(("id_rsa", ".env")) for p in low_parts):
             problems.append(f"possibly private entry shipped: {i.filename}")
     for n in names:
+        if n in DEV_FILES:
+            problems.append(f"development or internal document shipped: {n}")
+        if n.rsplit("/", 1)[-1].lower().endswith(ENV_SUFFIXES):
+            problems.append(f"environment or credential file shipped: {n}")
         if any(n.startswith(p) for p in FORBIDDEN_PREFIX) or "__pycache__" in n or n.endswith((".pyc", ".DS_Store")):
             problems.append(f"development-only file shipped: {n}")
         low = n.lower()
@@ -72,6 +84,8 @@ def main(path, expected=None):
             if pat.search(text):
                 problems.append(f"possible token or private key in {i.filename} ({pat.pattern})")
         if not i.filename.startswith("velorona/_vendor/"):
+            for addr in sorted({m.group(0) for m in EMAIL.finditer(text)} - ALLOWED_EMAILS):
+                problems.append(f"e-mail address in {i.filename}: {addr[:2]}***@{addr.split('@', 1)[1]} (only {sorted(ALLOWED_EMAILS)} may ship)")
             for pat in LOCAL_PATTERNS:
                 m = pat.search(text)
                 if m:

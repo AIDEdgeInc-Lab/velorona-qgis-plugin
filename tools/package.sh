@@ -53,6 +53,11 @@ tar -C "$PLUGIN" -cf - \
     --exclude='SESSION_HANDOFF.md' \
     --exclude='.github' \
     --exclude='CONTRIBUTING.md' \
+    --exclude='CLAUDE.md' \
+    --exclude='AGENTS.md' \
+    --exclude='requirements-dev.txt' \
+    --exclude='docs/QUALITY.md' \
+    --exclude='docs/EVIDENCE_EXPORT_AUDIT.md' \
     . | tar -C "$STAGE/$NAME" -xf -
 
 (cd "$STAGE" && zip -qr9 "$ZIP" "$NAME")

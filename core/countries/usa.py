@@ -7,7 +7,7 @@ requested extent. Nothing is read for the rest of the country.
 
 Schema: PROVISIONAL. It is derived from the files the Velorona Map builder (``scripts/build_us_fcc_pack.py`` 1.0.0) actually produced and
 from the Map's loader (``web/uspack.js``); the Map agent's ``parity/contract/USA_PACK_SCHEMA.md`` did not exist when this was written.
-Reconcile with it when published (parity/handoff/QGIS_STATUS.md). Pack layout:
+Reconcile with it when published. Pack layout:
 
     <source>/index.json                 {pack, schema, generated_date, source_file_updated, source{...}, attribution, tile_degrees,
                                          min_zoom_hint, counts{...}, tiles{"<lat>_<lon>": [n_sites, n_links]}}

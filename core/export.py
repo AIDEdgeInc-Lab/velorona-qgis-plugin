@@ -5,7 +5,7 @@ a measurement (station, radar-as-estimated is typed Observed with its estimate
 note); Model-derived is a weather-model value such as Open-Meteo. Every value
 comes from the existing engine result objects (aei_link_clearance /
 aei_mw_exposure), unmodified -- this module only serializes what's
-already there. See docs/EVIDENCE_EXPORT_AUDIT.md for the gap analysis
+already there. See docs/EVIDENCE_EXPORT_AUDIT.md in the source repository for the gap analysis
 this structure closes.
 
 Single-feature (site/link) exports stay their own simpler shape --

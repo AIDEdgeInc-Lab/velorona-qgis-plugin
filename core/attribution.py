@@ -1,7 +1,7 @@
 """Data credits the plugin shows and writes: Open-Meteo (CC BY 4.0) for its weather and elevation data, and the Copernicus DEM GLO-90 notice that the
 ESA licence asks for the elevation behind it. Shown under the results panel and written into every export that used the data; terrain from a raster of the
-user's own credits neither (``credit_parts`` is then empty). Wording of the Copernicus notice: _private/audit/REVIEW_HOTFIX_RADAR.md section 3, which is
-Articles 6(b) (adapted data) and 6(c) (no liability) of the ESA licence for COP-DEM-GLO-90, word for word. No logos, no endorsement (Art. 6(d), Art. 9)."""
+user's own credits neither (``credit_parts`` is then empty). Wording of the Copernicus notice: Articles 6(b) (adapted data) and 6(c) (no liability) of the ESA licence for
+COP-DEM-GLO-90, word for word. No logos, no endorsement (Art. 6(d), Art. 9)."""
 
 from __future__ import annotations
 
