@@ -1,9 +1,19 @@
 # Changelog — Velorona for QGIS
 
 Canonical human-readable version history. (The plugin manager shows the shorter `changelog=` text in `metadata.txt`; this file is the detailed record.)
-Compare any two releases: https://github.com/AIDEdgeInc-Lab/velorona-qgis-plugin/compare/v2.0.4...v2.1.0
+Compare any two releases: https://github.com/AIDEdgeInc-Lab/velorona-qgis-plugin/compare/v2.1.0...v2.1.1
 
-## 2.1.0 — not yet released (compared with 2.0.4)
+## 2.1.1 — release candidate 2026-12-14 (compared with 2.1.0)
+
+Why it matters: a link at 69.97% of its fade margin was shown as AT RISK, because the exposure ratio was rounded to 3 decimals (0.700) before the
+30% / 70% bands were applied. Velorona Map had the same defect and is fixed the same way, so the two products agree again (parity: 0 blocking rows).
+
+### Fixed
+- Weather status, the evidence CSV, the Excel workbook and the display follow the full-precision exposure ratio and attenuation; numbers are
+  rounded for display only and a displayed value never crosses a band. Values exactly on an edge keep their band.
+- Bundled `aei-microwave-link-exposure` 0.3.2 (0.3.1 plus this fix only). Every other bundled library is unchanged from 2.1.0.
+
+## 2.1.0 — 2026-12-10, published on plugins.qgis.org (compared with 2.0.4; source cbfb169)
 
 Why it matters: the plugin now follows the same terrain decision rules as Velorona Map. 2.0.4 could show CLEAR on a long link where the Map
 shows CRITICAL, because it assumed 30 m antennas and read only 50 terrain points. **Some links will show a different verdict or a different

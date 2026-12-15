@@ -125,7 +125,7 @@ Terrain from a raster of your own credits neither. ECCC radar is used only insid
 Install from Plugins → Manage and Install Plugins. No extra Python setup.
 
 QGIS 4.0–4.99 (validated against QGIS 4.2.2 / Qt 6.11.1 / Python 3.12). Since 2.0.0 everything Velorona needs ships inside the plugin, in its `_vendor/` folder:
-`aei-link-clearance` 0.4.0, `aei-microwave-link-exposure` 0.3.1, `aei-geo-features` 0.1.6, `aei-history-contract` 0.2.1 (local history), `skyfield` 1.55, `jplephem` 2.24,
+`aei-link-clearance` 0.4.0, `aei-microwave-link-exposure` 0.3.2, `aei-geo-features` 0.1.6, `aei-history-contract` 0.2.1 (local history), `skyfield` 1.55, `jplephem` 2.24,
 `sgp4` 2.27 (pure-Python build) and `certifi` (used only if QGIS's Python has none). Versions and SHA-256 hashes are pinned in [`tools/vendor.lock`](tools/vendor.lock); licences are
 listed in [`THIRD_PARTY_LICENSES`](THIRD_PARTY_LICENSES). The ZIP contains no compiled code.
 

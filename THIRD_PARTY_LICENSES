@@ -9,7 +9,7 @@ _vendor/LICENSES/<package>-<version>/ and in each package's .dist-info folder. G
 
   package                        version      licence     wheel
   aei-link-clearance             0.4.0        Apache-2.0  aei_link_clearance-0.4.0-py3-none-any.whl
-  aei-microwave-link-exposure    0.3.1        Apache-2.0  aei_microwave_link_exposure-0.3.1-py3-none-any.whl
+  aei-microwave-link-exposure    0.3.2        Apache-2.0  aei_microwave_link_exposure-0.3.2-py3-none-any.whl
   aei-geo-features               0.1.6        Apache-2.0  aei_geo_features-0.1.6-py3-none-any.whl
   aei-history-contract           0.2.1        Apache-2.0  aei_history_contract-0.2.1-py3-none-any.whl
   skyfield                       1.55         MIT         skyfield-1.55-py3-none-any.whl
