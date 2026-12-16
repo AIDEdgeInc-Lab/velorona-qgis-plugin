@@ -38,7 +38,7 @@ from qgis.PyQt.QtWidgets import (
 )
 
 from ..core.terrain_rules import near_site_text
-from ..core import attribution, eccc_coverage, elevation_source, messages
+from ..core import attribution, eccc_coverage, elevation_source, messages, record_review
 from ..core.export import NotExportable, result_to_csv, result_to_xlsx
 from ..core.presentation import ask as ask_module
 from ..core.export import _precip_note
@@ -220,7 +220,8 @@ class VeloronaResultsDock(QDockWidget):
         view = self.view_combo.currentData() if ctx is not None else "evidence"
         if ctx is None or view == "evidence" or getattr(self._result, "weather_pending", False):
             # A link whose weather is still loading shows its record with a 'Loading weather' note; Summary/Details would otherwise call it NO DATA.
-            self.browser.setHtml(_render_html(self._result, self._dark) + attribution.html(attribution.credit_parts(self._result)))
+            self.browser.setHtml(_with_review(self._result, report_style(self._dark), _render_html(self._result, self._dark))
+                                 + attribution.html(attribution.credit_parts(self._result)))
             return
         brief = (ctx.terrain or ctx.weather)
         render = operational_view.render_summary if view == "summary" else operational_view.render_details
@@ -236,7 +237,8 @@ class VeloronaResultsDock(QDockWidget):
         avail = self.browser.viewport().width() - 24
         if 120 < avail < charts.WIDTH:
             body = body.replace("<img src=", f"<img width='{avail}' src=")
-        self.browser.setHtml(report_style(self._dark) + body + attribution.html(attribution.credit_parts(self._result)))
+        self.browser.setHtml(_with_review(self._result, report_style(self._dark), report_style(self._dark) + body)
+                             + attribution.html(attribution.credit_parts(self._result)))
 
     def _rerender(self) -> None:
         self._render_current()
@@ -334,6 +336,22 @@ class VeloronaResultsDock(QDockWidget):
     def _on_elevation_clicked(self):
         if self.elevation_profile_requested:
             self.elevation_profile_requested()
+
+
+def _with_review(result, style: str, html_body: str) -> str:
+    """Adds the "FCC record review" block, in every view: first when something needs attention (passed expiry, a flag), otherwise last."""
+    entry = getattr(result, "entry", None)
+    record = entry.data if entry is not None else getattr(result, "record", None) or (
+        result.data if getattr(result, "kind", "") == "link" else None)
+    lines = record_review.lines(record)
+    if not lines:
+        return html_body
+    block = "<div class='sec'>FCC record review</div>" + "".join(f"<p>{_esc(line)}</p>" for line in lines)
+    if record_review.needs_attention(record):
+        marker = "</style>"
+        head, found, tail = html_body.partition(marker)
+        return head + found + block + tail if found else style + block + html_body
+    return html_body + block
 
 
 def _esc(value) -> str:

@@ -287,9 +287,19 @@ def limitations():
         check(f"{label}: passed expiry date is shown", "2020-01-01" in body and "has passed" in body, body[:200])
         check(f"{label}: review flags are shown", "outside the usual 0.9 to 100 GHz range" in body)
         check(f"{label}: says it is not operating status", "not a sign of whether the link is operating" in body)
+    from xlsx_reader import read_workbook
+    book = str(read_workbook(export.result_to_xlsx(plugin.dock._result)))
+    check("Excel: expiry and flags are in the workbook", "has passed" in book and "outside the usual" in book)
+    view = plugin.dock.view_combo
+    for index, label in enumerate(("Summary", "Details", "Evidence")):
+        view.setCurrentIndex(index)
+        check(f"{label} view shows the review", "has passed" in plugin.dock.browser.toPlainText())
+    select("WBBB002-1")
+    check("a current, unflagged record shows its expiry date without a warning",
+          "Licence expiry date on record: 2031-02-01" in export.result_to_csv(plugin.dock._result))
 
 
-for title, fn in (("US schema", schema), ("deleted Shared endpoints layer", deleted_layer), ("failed analysis", failed_analysis), ("late terrain result", late_result), ("cancelled weather", cancelled_weather), ("new project", new_project), ("reopened project", reopen), ("saved pack gone", missing_pack), ("records sharing a path", shared_path),):
+for title, fn in (("US schema", schema), ("deleted Shared endpoints layer", deleted_layer), ("failed analysis", failed_analysis), ("late terrain result", late_result), ("cancelled weather", cancelled_weather), ("new project", new_project), ("reopened project", reopen), ("saved pack gone", missing_pack), ("records sharing a path", shared_path), ("licence limitations", limitations),):
     scenario(title, fn)
 
 plugin.unload()

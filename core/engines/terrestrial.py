@@ -216,5 +216,6 @@ def analyze_link_record(link_attrs: dict, site_a_point, site_b_point, params: di
                 "coverage": link_attrs.get("coverage"), "country": link_attrs.get("country"),
                 "attribution": link_attrs.get("attribution"), "pack_generated": link_attrs.get("pack_generated"),
                 "source_file_updated": link_attrs.get("source_file_updated"),
-                "pack_input_sha256": link_attrs.get("pack_input_sha256")},
+                "pack_input_sha256": link_attrs.get("pack_input_sha256"),
+                "expiration_date": link_attrs.get("expiration_date"), "flags": link_attrs.get("flags")},
     )

@@ -12,6 +12,7 @@ import os
 from importlib import metadata as importlib_metadata
 
 from . import rain_check
+from . import record_review
 from .record_source import is_fcc
 
 SPEC_VERSION = "0.3"
@@ -99,7 +100,7 @@ def source_lines(attrs) -> list:
             out[-1] += f"; input file sha256 {attrs['pack_input_sha256']}"
         out.append("Nature of the data: licensee-reported record data from a public register, not a field measurement; "
                    "antenna heights are the record's where the pack carries them (Observed); otherwise no height is assumed.")
-        return out
+        return out + [f"FCC record: {line}" for line in record_review.lines(attrs)]
     if attrs.get("source"):
         out = [f"Data source: {attrs['source']}"]
         if "ISED" in str(attrs["source"]) and "Fixed Service" in str(attrs["source"]):
