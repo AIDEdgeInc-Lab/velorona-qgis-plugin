@@ -8,7 +8,7 @@ import json
 from pathlib import Path
 
 SNAP = Path(__file__).resolve().parent.parent / "data" / "fixed_service_snapshot.json"
-SHA256 = "e10a3ad16d23c6ca07334bc66bf985b2574b5db8de777d4ce5978d1a0e88c50e"
+SHA256 = "0e5fefcf6d7d060f8b92cec07653295bd2f304a3e9856fa8eeadffcb0e6b2c82"
 
 
 def test_bundled_canada_snapshot_is_the_shared_corrected_file():
@@ -20,7 +20,7 @@ def test_counts_and_role_values():
     d = json.loads(SNAP.read_text(encoding="utf-8"))
     assert (len(d["sites"]), len(d["links"])) == (24806, 16916)
     assert {r for s in d["sites"] for r in s["roles"]} == {"RX", "TX"}, "a role value other than TX/RX (literal quote characters?) is back"
-    assert (d["generated_date"], d["source_file_updated"]) == ("2026-09-09", "2026-09-01")
+    assert (d["generated_date"], d["source_file_updated"]) == ("2026-12-16", "2026-09-01")
 
 
 def test_bundled_snapshot_carries_documented_record_heights():
