@@ -1,8 +1,41 @@
 # Velorona for QGIS
 
-**Velorona QGIS Plugin 2.1.0** — Telecom link evidence, inside QGIS.
+**Velorona QGIS Plugin 2.1.1** — Telecom link evidence, inside QGIS.
 
 Velorona puts public fixed-service telecom infrastructure (Canada and the United States) on your QGIS map, checks whether a radio link has line-of-sight clearance, estimates its rain exposure, and gives you the evidence behind every answer: what was observed, what was calculated, and what was assumed. It is for telecom and microwave-link engineers, spectrum and infrastructure analysts, and GIS users who need an answer and its justification, not just a number.
+
+## Start here
+
+1. **Install:** in QGIS 4, open **Plugins → Manage and Install Plugins**, search for *Velorona* and install. No extra Python setup. ([Plugin Repository listing](https://plugins.qgis.org/plugins/velorona/))
+2. **First analysis:** run **Explore: Load Public Data**, zoom to a Canadian link, select it and run a path clearance. For US links, see [docs/USA.md](docs/USA.md).
+3. **Learn more:** [Velorona guide: QGIS](https://map.velorona.ai/guide#qgis) · [result messages](https://map.velorona.ai/guide#messages) · [batch terrain clearance](docs/BATCH_TERRAIN.md) · [all QGIS tutorials](https://www.youtube.com/playlist?list=PLSGSLLnnTa10)
+
+## Video tutorials
+
+Recorded with version 1.1.9. In 2.1, Velorona asks for both antenna heights (no 30 m default), samples terrain about every 200 m, needs a rain reading less than 2 hours old and shows "Inferred" values as "Rule-based", so some results differ from the videos.
+
+| Watch | Tutorial |
+|---|---|
+| <a href="https://www.youtube.com/watch?v=DhsqkmHQlRk"><img src="https://img.youtube.com/vi/DhsqkmHQlRk/mqdefault.jpg" width="200" alt="Tutorial 1: Microwave link analysis from public data"></a> | [Tutorial 1: Microwave link analysis from public data](https://www.youtube.com/watch?v=DhsqkmHQlRk) |
+| <a href="https://www.youtube.com/watch?v=dEAPAB4tyHA"><img src="https://img.youtube.com/vi/dEAPAB4tyHA/mqdefault.jpg" width="200" alt="Tutorial 2: Terrain and Fresnel clearance"></a> | [Tutorial 2: Terrain and Fresnel clearance](https://www.youtube.com/watch?v=dEAPAB4tyHA) |
+| <a href="https://www.youtube.com/watch?v=iDS4K1ghAAw"><img src="https://img.youtube.com/vi/iDS4K1ghAAw/mqdefault.jpg" width="200" alt="Tutorial 3: Rain fade analysis"></a> | [Tutorial 3: Rain fade analysis](https://www.youtube.com/watch?v=iDS4K1ghAAw) |
+| <a href="https://www.youtube.com/watch?v=5cbc7q2AXH8"><img src="https://img.youtube.com/vi/5cbc7q2AXH8/mqdefault.jpg" width="200" alt="Tutorial 4: Path planning and what-if analysis"></a> | [Tutorial 4: Path planning and what-if analysis](https://www.youtube.com/watch?v=5cbc7q2AXH8) |
+| <a href="https://www.youtube.com/watch?v=8W54KrMMNWw"><img src="https://img.youtube.com/vi/8W54KrMMNWw/mqdefault.jpg" width="200" alt="Tutorial 5: Export results to Excel and CSV"></a> | [Tutorial 5: Export results to Excel and CSV](https://www.youtube.com/watch?v=8W54KrMMNWw) |
+
+## Velorona Map: the same analysis in your browser
+
+[Velorona Map](https://map.velorona.ai/?utm_source=github&utm_medium=referral&utm_content=qgis_readme) runs path clearance and weather exposure in a web browser, with rain sampled along the whole path. It needs a free account. ([Guide](https://map.velorona.ai/guide) · [Map tutorial 1](https://www.youtube.com/watch?v=TBo8epjp5Z0) · [CSV template](https://map.velorona.ai/link_template.csv))
+
+| | Velorona for QGIS | Velorona Map Free | Velorona Map Pro |
+|---|---|---|---|
+| Price | Free, open source | Free account | [CA$24/month or CA$240/year](https://map.velorona.ai/#pricing) |
+| Terrain clearance and rain exposure | Yes | Yes | Yes |
+| Rain along the whole path | No (link ends) | Yes | Yes |
+| Many links | Terrain batch, up to 1,000 | CSV import, up to 100 | CSV import, up to 100 |
+| Saved links | No | Latest result | 12 months of history, notes, comparison |
+| Reports | CSV, Excel | CSV, GeoJSON | CSV, GeoJSON, PDF |
+
+Degradation analysis on an operator's own telemetry is [Velorona.ai](https://velorona.ai/pilot/). For an engineering review of your link inventory, [contact AID Edge](https://aidedgeinc.com/contact/).
 
 ## Explore → Select → Analyze → Evidence → Export
 
@@ -159,17 +192,19 @@ preference that affects every plugin and project.
 
 Velorona is published in the **QGIS Plugin Repository** ([plugins.qgis.org/plugins/velorona](https://plugins.qgis.org/plugins/velorona/)) and as a ZIP on [GitHub Releases](https://github.com/AIDEdgeInc-Lab/velorona-qgis-plugin/releases). In QGIS: **Plugins → Manage and Install Plugins**, search for *Velorona* and install; or download the ZIP from GitHub and use **Install from ZIP**. That is all: no Python Console, no pip.
 
-**Upgrading from 1.x:** install 2.1.0 over it as usual, then restart QGIS once so the bundled libraries are used. Your local history and QGIS settings are kept.
+**Upgrading from 1.x:** install 2.1.1 over it as usual, then restart QGIS once so the bundled libraries are used. Your local history and QGIS settings are kept.
 
 ## Latest QGIS release
 
-**2.0.4** — [velorona-2.0.4.zip](https://github.com/AIDEdgeInc-Lab/velorona-qgis-plugin/releases/download/v2.0.4/velorona-2.0.4.zip) ([release notes](https://github.com/AIDEdgeInc-Lab/velorona-qgis-plugin/releases/tag/v2.0.4)). Install it with Plugins → Manage and Install Plugins → **Install from ZIP**, or search for *Velorona* in the Plugin Manager once the version is listed on plugins.qgis.org. All releases: [GitHub Releases](https://github.com/AIDEdgeInc-Lab/velorona-qgis-plugin/releases).
+**2.1.1** — from the [QGIS Plugin Repository](https://plugins.qgis.org/plugins/velorona/) (Plugin Manager, or [download the ZIP](https://plugins.qgis.org/plugins/velorona/version/2.1.1/download/)). The newest ZIP attached to [GitHub Releases](https://github.com/AIDEdgeInc-Lab/velorona-qgis-plugin/releases) is [2.0.4](https://github.com/AIDEdgeInc-Lab/velorona-qgis-plugin/releases/tag/v2.0.4).
 
 ## Version history
 
 ### What's new in 2.x
 
-**2.1.0** (not yet released) — Same terrain decision rules as Velorona Map: no verdict without antenna heights, terrain sampled about every 200 m (50 to 500 points), record antenna heights used, US data from a local pack, a local DEM for batches, and a weather verdict only from a current rain reading. Some links show a different verdict or obstruction location than in 2.0.4.
+**2.1.1** — Weather exposure bands use the unrounded ratio.
+
+**2.1.0** — Same terrain decision rules as Velorona Map: no verdict without antenna heights, terrain sampled about every 200 m (50 to 500 points), record antenna heights used, US data from a local pack, a local DEM for batches, and a weather verdict only from a current rain reading. Some links show a different verdict or obstruction location than in 2.0.4.
 
 **2.0.4** — Zero findings on the plugins.qgis.org scan (Bandit and flake8): code-style fixes in Velorona and in the bundled libraries ([PATCHES.md](PATCHES.md)). No behaviour change.
 
@@ -191,4 +226,4 @@ Earlier releases: 1.1.9 field readability and stated data status; 1.1.8 satellit
 
 ## Status
 
-Version 2.1.0, for QGIS 4.x. Automated tests run headless on QGIS 4.2.2. Velorona is decision support for operational analysis, not a field measurement and not an outage prediction.
+Version 2.1.1, for QGIS 4.x. Automated tests run headless on QGIS 4.2.2. Velorona is decision support for operational analysis, not a field measurement and not an outage prediction.
