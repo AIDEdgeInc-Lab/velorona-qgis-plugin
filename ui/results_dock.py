@@ -77,6 +77,7 @@ class VeloronaResultsDock(QDockWidget):
         self.map_appearance_changed = None       # callable, set by plugin.py
         self.history_requested = None            # callable(), set by plugin.py: opens the History window
         self.history_block = None                # callable(result) -> html, set by plugin.py: the 'What changed' block for a weather result
+        self.path_record_chosen = None           # callable(feature id), set by plugin.py: another record on the same path was picked
 
         evidence = QWidget(self)
         layout = QVBoxLayout(evidence)
@@ -131,6 +132,16 @@ class VeloronaResultsDock(QDockWidget):
         self.ask_answer.hide()
         self.ask_row.hide()
 
+        # Records that draw on the same line: a map click reaches only the top one, this lists all of them.
+        self.path_combo = QComboBox(evidence)
+        self.path_combo.setObjectName("veloronaSamePath")
+        self.path_combo.setToolTip("Records with the same two ends. Each is a separate record; choose one to see its evidence. "
+                                   "A\u2192B is the record's own end order, not a transmit direction.")
+        self.path_combo.currentIndexChanged.connect(lambda i: self.path_record_chosen(self.path_combo.itemData(i))
+                                                    if self.path_record_chosen and i >= 0 else None)
+        self.path_combo.hide()
+
+        layout.addWidget(self.path_combo)
         layout.addWidget(self.view_combo)
         layout.addWidget(self.browser)
         layout.addWidget(self.ask_row)
@@ -259,7 +270,20 @@ class VeloronaResultsDock(QDockWidget):
         self.elevation_button.setVisible(result.kind == "terrestrial")
         self.tabs.setCurrentIndex(self._evidence_tab_index)
 
+    def set_path_records(self, records, current=None) -> None:
+        """``records`` = [(feature id, label)] sharing the selected link's path; fewer than two hides the list."""
+        combo = self.path_combo
+        combo.blockSignals(True)
+        combo.clear()
+        if len(records) > 1:
+            for fid, label in records:
+                combo.addItem(f"{len(records)} records on this path: {label}", fid)
+            combo.setCurrentIndex(combo.findData(current))
+        combo.blockSignals(False)
+        combo.setVisible(len(records) > 1)
+
     def show_empty_state(self) -> None:
+        self.set_path_records([])
         self._result = None
         self._sync_controls()
         self.browser.setHtml(report_style(getattr(self, "_dark", True)) + EMPTY_STATE)

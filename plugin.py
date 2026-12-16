@@ -1513,12 +1513,20 @@ class VeloronaPlugin:
         if kind == "link":
             result = self._investigate_link(entry)
             self._update_network_context(layer, feature, result)
+            same = network_context.same_path(layer, self._endpoint_index[layer.id()], feature)
         else:
             result = entry
         self._show_result(result)
+        if kind == "link":
+            self.dock.set_path_records([(f.id(), network_context.path_label(f)) for f in same], feature.id())
+            self.dock.path_record_chosen = lambda fid, lyr=layer: self._on_path_record_chosen(lyr, fid)
         # Map -> table: keep Records on the same record the map is showing.
         if self.dock is not None and not self._selecting_from_table:
             self.dock.records.show_feature(layer, feature.id())
+
+    def _on_path_record_chosen(self, layer, fid) -> None:
+        if records_table.layer_alive(layer):
+            layer.selectByIds([fid])                  # the ordinary selection path: same evidence, export and history identity as a click
 
     def _update_network_context(self, layer, feature, investigation):
         """Draws the other Fixed Service links that terminate at this link's own
