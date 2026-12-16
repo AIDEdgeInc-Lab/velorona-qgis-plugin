@@ -33,7 +33,7 @@ results.
 
 Use **Explore: Load Public Data** to start a Velorona project. Each source covers its own real geography.
 
-**Canada (bundled, no download).** ISED Fixed Service sites and links (national; snapshot dated 2026-09-01, 24,859 sites and 16,956 links) are on by default, drawn as clusters that become individual sites and links as you zoom in. Present but off by default: Ontario GeoHub tower structures (Ontario), ISED cellular/mobile sites (Canada-wide) — both queried live for the area you view — CelesTrak satellites (global, live) and SatNOGS ground/earth stations (global, bundled snapshot).
+**Canada (bundled, no download).** ISED Fixed Service sites and links (national; snapshot dated 2026-09-01, 24,806 sites and 16,916 links) are on by default, drawn as clusters that become individual sites and links as you zoom in. Present but off by default: Ontario GeoHub tower structures (Ontario), ISED cellular/mobile sites (Canada-wide) — both queried live for the area you view — CelesTrak satellites (global, live) and SatNOGS ground/earth stations (global, bundled snapshot).
 
 **United States (FCC ULS microwave links) — needs a local US pack.** Velorona's online USA data (`https://map.velorona.ai/data/us/`, the plugin's default source) is served only to browsers signed in on map.velorona.ai. **The plugin cannot sign in**, so with the default source no US data loads and the plugin says so. To see US links, either sign in on [map.velorona.ai](https://map.velorona.ai) and use the Map, or give the plugin a local pack:
 

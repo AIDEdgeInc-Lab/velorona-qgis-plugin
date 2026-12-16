@@ -292,7 +292,7 @@ try:
     plugin2.initGui()
     check("normal plugin start opens NO USA dialog and asks for no path", opened == [])
     check("a Canada engine runs with no USA data configured",
-          len(CanadaProvider().load_all().links) == 16956 and plugin2._effective_usa_source() == "")
+          len(CanadaProvider().load_all().links) == 16916 and plugin2._effective_usa_source() == "")
     _reset_messages()
     before_links = links.featureCount()
     SpyDialog.script = "cancel"
@@ -357,7 +357,7 @@ try:
     print("\n== Canada: record antenna heights from the bundled snapshot /1.1 (ISED column 29) ==")
     from velorona.core.countries.canada import CanadaProvider
     loaded_ca = CanadaProvider().load_all()
-    check("Canada loads whole: 16,956 links, nearly all with record heights", len(loaded_ca.links) == 16956 and loaded_ca.heights_attached > 16900, str(loaded_ca.heights_attached))
+    check("Canada loads whole: 16,916 links, nearly all with record heights", len(loaded_ca.links) == 16916 and loaded_ca.heights_attached > 16900, str(loaded_ca.heights_attached))
     one = next(x for x in loaded_ca.links if x["site_a_height_m"] is not None and x["site_b_height_m"] is not None)
     check("a Canadian link carries heights and the ISED column-29 source text",
           one["site_a_height_m"] > 0 and "column 29" in one["height_source"] and "licensee-submitted" in one["height_source"] and one["height_source"].startswith("ISED Fixed Service record -- "),

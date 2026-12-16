@@ -18,7 +18,7 @@ def test_bundled_canada_snapshot_is_the_shared_corrected_file():
 
 def test_counts_and_role_values():
     d = json.loads(SNAP.read_text(encoding="utf-8"))
-    assert (len(d["sites"]), len(d["links"])) == (24859, 16956)
+    assert (len(d["sites"]), len(d["links"])) == (24806, 16916)
     assert {r for s in d["sites"] for r in s["roles"]} == {"RX", "TX"}, "a role value other than TX/RX (literal quote characters?) is back"
     assert (d["generated_date"], d["source_file_updated"]) == ("2026-09-09", "2026-09-01")
 

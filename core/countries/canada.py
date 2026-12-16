@@ -2,7 +2,7 @@
 ``terrestrial_public.load_fixed_service_snapshot``. Imports it lazily because that module imports QGIS.
 
 The snapshot is the Velorona Map workstream's file, byte-identical (schema velorona.ca-ised-fixed/1.1, sha256 pinned in tests/test_bundled_snapshot.py):
-24,859 sites / 16,956 links, loaded whole at start. From /1.1 each link may carry the endpoints' record antenna heights (ISED column 29, "Height above ground
+24,806 sites / 16,916 links, loaded whole at start. From /1.1 each link may carry the endpoints' record antenna heights (ISED column 29, "Height above ground
 level [m]"; contract: parity/contract/HEIGHTS_CONTRACT.md). The column-position check lives in the Map's builder (fail-closed on every build); QGIS reads the
 finished snapshot and does not parse the raw CSV."""
 
