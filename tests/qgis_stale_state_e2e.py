@@ -289,7 +289,7 @@ def limitations():
         check(f"{label}: says it is not operating status", "not a sign of whether the link is operating" in body)
 
 
-for title, fn in (("deleted Shared endpoints layer", deleted_layer), ("failed analysis", failed_analysis), ("late terrain result", late_result), ("cancelled weather", cancelled_weather), ("new project", new_project), ("saved pack gone", missing_pack),):
+for title, fn in (("US schema", schema), ("deleted Shared endpoints layer", deleted_layer), ("failed analysis", failed_analysis), ("late terrain result", late_result), ("cancelled weather", cancelled_weather), ("new project", new_project), ("reopened project", reopen), ("saved pack gone", missing_pack),):
     scenario(title, fn)
 
 plugin.unload()

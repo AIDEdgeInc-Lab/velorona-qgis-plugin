@@ -536,13 +536,22 @@ def valid_wgs84(latitude, longitude) -> bool:
     return lat == lat and lon == lon and abs(lat) <= 90.0 and abs(lon) <= 180.0 and abs(lat) != float("inf") and abs(lon) != float("inf")
 
 
+def _set_values(feature, record, field_specs) -> None:
+    """By field NAME, never by position: a layer restored from a saved project can carry the fields of an earlier version."""
+    fields = feature.fields()
+    for field_name, _ in field_specs:
+        index = fields.indexFromName(field_name)
+        if index >= 0:
+            feature.setAttribute(index, record.get(field_name))
+
+
 def _point_feature(layer, record, field_specs):
     """A feature for one point record, or None when its coordinates are missing or invalid."""
     if not valid_wgs84(record.get("latitude"), record.get("longitude")):
         return None
     feature = QgsFeature(layer.fields())
     feature.setGeometry(QgsGeometry.fromPointXY(QgsPointXY(float(record["longitude"]), float(record["latitude"]))))
-    feature.setAttributes([record.get(field_name) for field_name, _ in field_specs])
+    _set_values(feature, record, field_specs)
     return feature
 
 
@@ -556,11 +565,15 @@ def _link_feature(layer, link, field_specs):
         QgsPointXY(float(site_a["longitude"]), float(site_a["latitude"])),
         QgsPointXY(float(site_b["longitude"]), float(site_b["latitude"])),
     ]))
-    feature.setAttributes([link.get(field_name) for field_name, _ in field_specs])
+    _set_values(feature, link, field_specs)
     return feature
 
 
 def _fill(layer, records, field_specs, make):
+    missing = [(name, qtype) for name, qtype in field_specs if layer.fields().indexFromName(name) < 0]
+    if missing:
+        layer.dataProvider().addAttributes(_build_fields(missing))
+        layer.updateFields()
     features, skipped = [], 0
     for record in records:
         feature = make(layer, record, field_specs)

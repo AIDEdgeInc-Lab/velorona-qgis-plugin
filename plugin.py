@@ -394,6 +394,7 @@ class VeloronaPlugin:
         QgsProject.instance().layersWillBeRemoved.connect(self._on_layers_will_be_removed)
         QgsProject.instance().layersAdded.connect(self._on_layers_added)
         QgsProject.instance().cleared.connect(self._on_project_cleared)
+        QgsProject.instance().readProject.connect(self._on_project_read)
         self._project_wiring_connected = True
         current_changed = getattr(self.iface, "currentLayerChanged", None)
         if current_changed is not None:
@@ -483,6 +484,7 @@ class VeloronaPlugin:
             self._safe_disconnect(QgsProject.instance().layersWillBeRemoved, self._on_layers_will_be_removed)
             self._safe_disconnect(QgsProject.instance().layersAdded, self._on_layers_added)
             self._safe_disconnect(QgsProject.instance().cleared, self._on_project_cleared)
+            self._safe_disconnect(QgsProject.instance().readProject, self._on_project_read)
             self._project_wiring_connected = False
         if self._active_layer_connected:
             self._safe_disconnect(self.iface.currentLayerChanged, self._on_active_layer_changed)
@@ -1437,7 +1439,24 @@ class VeloronaPlugin:
         self._link_weather_cache.clear()
         self._licensee_filter = ""
         self._satellites_fetched_at = None
+        # The next project starts with no US data in memory: without this, a view already "loaded" before stayed empty after reopening.
+        self._usa_provider = None
+        self._usa_loaded_window = None
+        self._usa_retry_after = 0.0
+        self._usa_overview_cells, self._usa_overview_source, self._usa_overview_failed = None, None, False
         self._invalidate_assessment()
+
+    def _on_project_read(self, *args) -> None:
+        """A saved project is open. Its memory layers come back empty: take them over again and fill the view from the project's OWN saved
+        US pack setting (a missing pack is reported by the normal refresh; no other source is substituted)."""
+        project = QgsProject.instance()
+        self.towers_layer = layer_helpers.find_owned_layer(project, layer_helpers.SOURCE_TOWERS)
+        self.cellular_layer = layer_helpers.find_owned_layer(project, layer_helpers.SOURCE_CELLULAR)
+        self.satellites_layer = layer_helpers.find_owned_layer(project, layer_helpers.SOURCE_SATELLITES)
+        self._usa_loaded_window = None
+        self._adopt_existing_layers()
+        if self._extents_connected:
+            self._schedule_viewport_refresh()
 
     def _on_active_layer_changed(self, layer) -> None:
         """QGIS active layer (Layers panel) -> Records: the table follows the layer the user picked. Never selects anything."""
