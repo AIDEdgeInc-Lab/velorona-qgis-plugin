@@ -305,6 +305,8 @@ class VeloronaPlugin:
         self.network_context_layer = None
 
     # -- QGIS plugin lifecycle -------------------------------------------
+        # Moves when the selected record changes or its layer goes: an analysis started before the move is not shown (2.1.2).
+        self._selection_serial = 0
 
     def initGui(self):
         self.action_load_public = self._make_action(
@@ -391,6 +393,7 @@ class VeloronaPlugin:
         self._connect_viewport_signals()          # USA data follows the map in any Velorona project (guarded: nothing happens in other projects)
         QgsProject.instance().layersWillBeRemoved.connect(self._on_layers_will_be_removed)
         QgsProject.instance().layersAdded.connect(self._on_layers_added)
+        QgsProject.instance().cleared.connect(self._on_project_cleared)
         self._project_wiring_connected = True
         current_changed = getattr(self.iface, "currentLayerChanged", None)
         if current_changed is not None:
@@ -479,6 +482,7 @@ class VeloronaPlugin:
         if self._project_wiring_connected:
             self._safe_disconnect(QgsProject.instance().layersWillBeRemoved, self._on_layers_will_be_removed)
             self._safe_disconnect(QgsProject.instance().layersAdded, self._on_layers_added)
+            self._safe_disconnect(QgsProject.instance().cleared, self._on_project_cleared)
             self._project_wiring_connected = False
         if self._active_layer_connected:
             self._safe_disconnect(self.iface.currentLayerChanged, self._on_active_layer_changed)
@@ -1383,6 +1387,7 @@ class VeloronaPlugin:
         """Layers leaving the project: no handler, cached index or Records row may keep a reference to a layer QGIS is about to delete, and the
         details of a removed layer's selection must not stay on screen."""
         had_selection = False
+        self._forget_layers(layer_ids)
         for layer_id in layer_ids:
             entry = self._wired_layers.get(layer_id)
             if entry is not None and records_table.layer_alive(entry[0]) and entry[0].selectedFeatureCount():
@@ -1392,8 +1397,47 @@ class VeloronaPlugin:
             self._last_viewport_bbox.pop(layer_id, None)
         if self.dock is not None:
             self.dock.records.drop_layers(layer_ids)
-            if had_selection:
-                self.dock.show_empty_state()
+        if had_selection:
+            self._invalidate_assessment()
+
+    # Every attribute that holds a layer. A reference left behind after QGIS deleted the layer raises RuntimeError on its next use.
+    _LAYER_REFERENCES = ("towers_layer", "cellular_layer", "weather_stations_layer", "weather_lines_layer", "terrain_layer",
+                         "network_context_layer", "satellites_layer", "layer_group")
+
+    def _forget_layers(self, layer_ids) -> None:
+        for name in self._LAYER_REFERENCES:
+            layer = getattr(self, name, None)
+            if layer is not None and hasattr(layer, "id") and (not records_table.layer_alive(layer) or layer.id() in layer_ids):
+                setattr(self, name, None)
+
+    def _invalidate_assessment(self) -> None:
+        """What is on screen no longer belongs to the selection: empty the panel (no export buttons) and drop any analysis still on its way."""
+        self._selection_serial += 1
+        self._link_weather_wanted = None
+        if self.dock is not None:
+            self.dock.show_empty_state()
+
+    def _remove_analysis_overlays(self) -> None:
+        """The terrain and weather drawings of an earlier analysis go when another record is selected: they would read as belonging to it."""
+        project = QgsProject.instance()
+        for name in ("weather_stations_layer", "weather_lines_layer", "terrain_layer"):
+            layer = getattr(self, name)
+            setattr(self, name, None)
+            if layer is not None and records_table.layer_alive(layer) and layer.id() in project.mapLayers():
+                project.removeMapLayer(layer.id())
+
+    def _on_project_cleared(self) -> None:
+        """New Project, or another project about to be opened: nothing of the previous one may stay referenced, cached or on screen."""
+        for name in self._LAYER_REFERENCES:
+            setattr(self, name, None)
+        self._unwire_all_inspectors()
+        self._endpoint_index.clear()
+        self._last_viewport_bbox.clear()
+        self._viewport_cache.clear()
+        self._link_weather_cache.clear()
+        self._licensee_filter = ""
+        self._satellites_fetched_at = None
+        self._invalidate_assessment()
 
     def _on_active_layer_changed(self, layer) -> None:
         """QGIS active layer (Layers panel) -> Records: the table follows the layer the user picked. Never selects anything."""
@@ -1426,6 +1470,9 @@ class VeloronaPlugin:
                 if not self._selecting_from_table:
                     self.dock.records.clear_selection()      # no highlighted row may outlive the map selection it mirrored
             return
+        # The new selection invalidates the previous result BEFORE anything is computed for it: if that fails, nothing of another record stays.
+        self._invalidate_assessment()
+        self._remove_analysis_overlays()
         # Brings the selection into view regardless of where it came from --
         # a map click already has the feature in view, but a dock row click
         # or a cluster breakout may not.
@@ -1566,7 +1613,8 @@ class VeloronaPlugin:
                 entry=entry, weather_error="This link record has no usable endpoint geometry.")
 
         params, origins = microwave_exposure.build_link_params(entry.data)
-        cache_key = ("link-weather", str(entry.data.get("authorization_number") or entry.data.get("id")))
+        # Keyed by the record itself: two records may share a reference and both ends and still differ in frequency.
+        cache_key = ("link-weather", str(entry.data.get("id") or entry.data.get("authorization_number")), str(entry.data.get("frequencies_mhz")))
         bbox = (entry.site_a_point[0], entry.site_a_point[1],
                 entry.site_b_point[0], entry.site_b_point[1])
 
@@ -1611,8 +1659,9 @@ class VeloronaPlugin:
             self._link_weather_task = None
             if exception is not None:
                 result = ("error", exception)
-            if result is not None:
-                self._finish_link_weather(investigation, cache_key, bbox, *result)
+            if result is None:                            # QGIS cancelled the task: not an outage, and not "still loading" either
+                result = ("cancelled", "The weather request was cancelled. Select the link again to retry.")
+            self._finish_link_weather(investigation, cache_key, bbox, *result)
             self._start_link_weather()                   # a newer selection may be waiting
 
         task = QgsTask.fromFunction("Velorona: link weather", work, on_finished=finished)
@@ -1625,7 +1674,7 @@ class VeloronaPlugin:
             self._link_weather_cache.put(cache_key, bbox, value)
             investigation.exposure = value
         else:
-            if outcome == "error" or getattr(value, "transient", True):
+            if outcome != "cancelled" and (outcome == "error" or getattr(value, "transient", True)):
                 self._link_weather_cache.put_failure(cache_key, bbox)
             # A deterministic input problem (e.g. a frequency below the rain model's range) is stated every time and is never remembered as an outage.
             investigation.weather_error = str(value)
@@ -1746,11 +1795,20 @@ class VeloronaPlugin:
             self._warn("An analysis is already running. Wait for it to finish.")
             return
 
+        serial = self._selection_serial
+
         def work(task):
             return compute()
 
         def finished(exception, result=None):
             self._analysis_task = None
+            if serial != self._selection_serial:
+                self.iface.messageBar().pushWarning("Velorona", f"The selection changed while the {what} analysis ran, so its result is not shown. "
+                                                                "Select the records again and re-run it.")
+                return
+            if exception is None and result is None:
+                self.iface.messageBar().pushWarning("Velorona", f"The {what} analysis was cancelled. Nothing was computed.")
+                return
             if exception is not None:
                 if (retry_with_dem is not None and isinstance(exception, NoDataError) and exception.transient
                         and batch_core.is_limit_reason("; ".join(exception.reasons))):
