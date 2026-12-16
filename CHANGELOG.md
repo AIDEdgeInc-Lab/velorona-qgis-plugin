@@ -1,7 +1,29 @@
 # Changelog — Velorona for QGIS
 
 Canonical human-readable version history. (The plugin manager shows the shorter `changelog=` text in `metadata.txt`; this file is the detailed record.)
-Compare any two releases: https://github.com/AIDEdgeInc-Lab/velorona-qgis-plugin/compare/v2.1.0...v2.1.1
+Compare any two releases: https://github.com/AIDEdgeInc-Lab/velorona-qgis-plugin/compare/v2.1.1...v2.1.2
+
+## 2.1.2 — release candidate 2026-12-16, not published (compared with 2.1.1)
+
+Why it matters: after a Velorona layer was deleted, or the project was changed, selecting a link could raise an error and leave **another
+link's** result on screen and in the export until QGIS was restarted.
+
+### Fixed
+- Layer references are dropped when layers are removed or the project is cleared. A new selection empties the panel before anything is
+  computed, so a failed analysis cannot leave an earlier result. No export button is shown until the result belongs to the selection.
+- A terrain or two-site analysis that finishes after the selection changed is not shown. A cancelled weather request is no longer left "loading".
+- US pack loading no longer logs "Feature has too many attributes"; fields are filled by name.
+- US layers refill after a project is reopened in the same session, from the project's own saved pack setting. A missing pack is an error;
+  no other source is substituted.
+
+### Changed
+- Records with the same two ends are listed in the panel; each is selected on its own. The A to B direction is the record's end order, not a
+  transmit direction.
+- US records with a licence expiry date or review flags show an "FCC record review" block (panel, CSV, Excel), worded as in Velorona Map.
+  The batch terrain output does not carry it yet.
+- Selecting another record removes the terrain and weather drawings of the earlier analysis.
+
+Bundled libraries are unchanged from 2.1.1. Bundled data is unchanged from 2.1.1.
 
 ## 2.1.1 — release candidate 2026-12-14 (compared with 2.1.0)
 
