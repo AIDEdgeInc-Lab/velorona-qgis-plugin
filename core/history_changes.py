@@ -12,6 +12,7 @@ from __future__ import annotations
 from typing import Iterable, List, Optional
 
 from .history_store import HistoryRecord, parse_utc, utc_text
+from .presentation.edges import edge_text
 
 DEFAULT_WINDOWS_H = (1, 3, 6, 24)
 
@@ -36,9 +37,53 @@ def compute_changes(records: Iterable[HistoryRecord], entity_id: str, now_epoch:
     return summary
 
 
-def sentences(summary: dict, label: Optional[str] = None) -> List[str]:
+BAND_EDGES = (0.3, 0.7, 1.0)    # share of the fade margin: the library's two bands and the margin itself
+_BANDED = ("exposure_ratio", "rain_attenuation_estimate")
+
+
+def margin_of(attenuation_db, ratio) -> Optional[float]:
+    """The fade margin behind a stored attenuation, from the ratio stored at the same time. None when either is missing or zero."""
+    if not attenuation_db or not ratio:
+        return None
+    return round(attenuation_db / ratio, 6)
+
+
+def value_text(metric: str, value: float, margin: Optional[float] = None) -> str:
+    """A stored number at the contract's precision, with more decimals only where that precision would read as another band."""
+    places = contract().PRECISION.get(metric, 1)
+    if metric == "exposure_ratio":
+        return edge_text(value, BAND_EDGES, places)
+    if metric == "rain_attenuation_estimate" and margin:
+        return edge_text(value / margin, BAND_EDGES, places, scale=margin)
+    return contract().format_fixed(value, places)
+
+
+def margins(records: Iterable[HistoryRecord]) -> dict:
+    """{(entity, time): fade margin} for every time both derived numbers are stored."""
+    pairs: dict = {}
+    for r in records:
+        if r.metric in _BANDED and isinstance(r.value, float):
+            pairs.setdefault((r.entity_id, r.ts), {})[r.metric] = r.value
+    return {k: margin_of(v.get("rain_attenuation_estimate"), v.get("exposure_ratio")) for k, v in pairs.items()}
+
+
+def sentences(summary: dict, label: Optional[str] = None, known_margins: Optional[dict] = None) -> List[str]:
+    """The contract's sentences. Only the two numbers that have bands may get more decimals than the contract prints."""
     c = contract()
-    return [c.render_text(ch, summary["n_hours"], label or summary["entity_label"]) for ch in summary["changes"]]
+    out = []
+    for ch in summary["changes"]:
+        text = c.render_text(ch, summary["n_hours"], label or summary["entity_label"])
+        metric = ch["metric"]
+        if metric in _BANDED and isinstance(ch.get("now"), float) and isinstance(ch.get("then"), float):
+            unit = "" if ch["unit"] in ("enum", "wmo_code") else " " + ch["unit"]
+            for key, stamp in (("now", "now_ts_actual"), ("then", "then_ts_actual")):
+                margin = (known_margins or {}).get((summary["entity_id"], ch[stamp]))
+                plain = c.format_fixed(ch[key], c.PRECISION[metric])
+                shown = value_text(metric, ch[key], margin)
+                head, anchor = (": ", " now, ") if key == "now" else (" now, ", " ")
+                text = text.replace(f"{head}{plain}{unit}{anchor}", f"{head}{shown}{unit}{anchor}", 1)
+        out.append(text)
+    return out
 
 
 def age_text(now_epoch: float, ts: str) -> str:

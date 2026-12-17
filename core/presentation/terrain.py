@@ -23,6 +23,7 @@ from __future__ import annotations
 
 import math
 from .. import elevation_source
+from .edges import edge_text, pair_text
 from .model import link_title, AT_RISK, CLEAR, CRITICAL, NO_DATA, NOT_DETERMINED, WATCH, Brief, Fact, exact, fmt, signed
 from ..record_source import TYPED_HEIGHT_PREFIXES
 from ..terrain_rules import decided_point, near_site_text
@@ -58,16 +59,17 @@ def terrain_status(r) -> tuple:
     near = near_site_text(r)
     before = f"{near} Rest of the path: " if near else ""
 
+    have, need = pair_text(available, required)
     if r.los_status == "obstructed":
         if available < 0:
-            reason = (f"Terrain rises {fmt(-available)} m above the line of sight at the tightest point, "
-                      f"{fmt(required)} m of clearance is required.")
+            reason = (f"Terrain rises {edge_text(-available, (0.0,))} m above the line of sight at the tightest point, "
+                      f"{need} m of clearance is required.")
         else:
-            reason = (f"Clearance is {fmt(available)} m at the tightest point, less than half of the "
-                      f"{fmt(required)} m required.")
+            reason = (f"Clearance is {have} m at the tightest point, less than half of the "
+                      f"{need} m required.")
         return (CRITICAL, before + reason, "The terrain blocks or nearly blocks the path.")
     if r.los_status == "marginal":
-        return (AT_RISK, before + f"Clearance is {fmt(-margin)} m below the required minimum at the tightest point.",
+        return (AT_RISK, before + f"Clearance is {edge_text(-margin, (0.0,))} m below the required minimum at the tightest point.",
                 "Terrain is closer to the path than recommended.")
     if near:       # never red from near-antenna points alone
         return (WATCH, near, "Check for an obstruction next to the antenna.")
@@ -97,8 +99,16 @@ def outcome_note(result) -> str:
     return " ".join(text for text, on in parts if on)
 
 
+RATIO_EDGES = (0.0, 0.5, 1.0, COMFORTABLE_MARGIN_RATIO)        # line of sight, obstructed, required minimum, WATCH
+FRESNEL_EDGES = (0.0, OBSTRUCTED_THRESHOLD, CLEAR_THRESHOLD)
+
+
+def fresnel_pct_text(share: float) -> str:
+    return edge_text(share, FRESNEL_EDGES, 0, scale=100.0)
+
+
 def ratio_value(r) -> str:
-    return "unbounded" if math.isinf(r.clearance_ratio) else f"{r.clearance_ratio:.2f}×"
+    return "unbounded" if math.isinf(r.clearance_ratio) else f"{edge_text(r.clearance_ratio, RATIO_EDGES, 2)}×"
 
 
 def ratio_meaning(r) -> str:
@@ -118,10 +128,10 @@ def margin_phrase(available: float, required: float) -> str:
     clearance the link needs; when clearance itself is negative it is above the line of sight."""
     margin = available - required
     if margin >= 0:
-        return f"{fmt(margin)} m above the minimum"
-    text = f"Terrain is inside the required clearance envelope by {fmt(-margin)} m"
+        return f"{edge_text(margin, (0.0,))} m above the minimum"
+    text = f"Terrain is inside the required clearance envelope by {edge_text(-margin, (0.0,))} m"
     if available < 0:
-        text += f" and {fmt(-available)} m above the line of sight"
+        text += f" and {edge_text(-available, (0.0,))} m above the line of sight"
     return text
 
 
@@ -130,14 +140,15 @@ def _explanation(r) -> str:
         return "Elevation data could not be retrieved for this path."
     avail, req = r.terrain_clearance_m, r.required_clearance_m
     ratio = ratio_value(r)
+    have, need = pair_text(avail, req)
     if avail < 0:
-        text = (f"Terrain is {fmt(-avail)} m above the line of sight at the critical point; {fmt(req)} m of "
+        text = (f"Terrain is {edge_text(-avail, (0.0,))} m above the line of sight at the critical point; {need} m of "
                 f"clearance is required, so the path is short by {fmt(req - avail)} m.")
     elif avail < req:
-        text = (f"{fmt(avail)} m available vs {fmt(req)} m required at the critical point: short by "
-                f"{fmt(req - avail)} m (available is {ratio} the required minimum).")
+        text = (f"{have} m available vs {need} m required at the critical point: short by "
+                f"{edge_text(req - avail, (0.0,))} m (available is {ratio} the required minimum).")
     else:
-        text = (f"{fmt(avail)} m available vs {fmt(req)} m required at the critical point: {fmt(avail - req)} m "
+        text = (f"{have} m available vs {need} m required at the critical point: {edge_text(avail - req, (0.0,))} m "
                 f"of margin ({ratio} the required minimum).")
     if r.near_threshold:
         text += (f" A difference of about {fmt(ELEVATION_UNCERTAINTY_M, 0)} m in elevation could change the "
@@ -166,14 +177,16 @@ def terrain_brief(result) -> Brief:
     if crit is not None:
         where = f"{fmt(crit.distance_from_a_km)} km from {result.site_a_name}"
 
+    have, need = pair_text(available, required)
+    margin_text = edge_text(margin, (0.0,))
     key_facts = [
         Fact("Path", f"{fmt(r.distance_km)} km", f"Analysis frequency {exact(r.frequency_ghz)} GHz", "Link distance"),
-        Fact("Clearance available", f"{fmt(available)} m",
+        Fact("Clearance available", f"{have} m",
              f"at the critical point{', ' + where if where else ''}"
-             + (f"; negative means the terrain is {fmt(-available)} m above the line of sight" if available < 0 else ""),
+             + (f"; negative means the terrain is {edge_text(-available, (0.0,))} m above the line of sight" if available < 0 else ""),
              "Terrain clearance at the point with the lowest Fresnel-zone clearance fraction"),
-        Fact("Clearance required", f"{fmt(required)} m", "60% of the first Fresnel zone at that point", "Minimum required"),
-        Fact("Margin", f"{signed(margin)} m", margin_phrase(available, required),
+        Fact("Clearance required", f"{need} m", "60% of the first Fresnel zone at that point", "Minimum required"),
+        Fact("Margin", f"{'+' if margin > 0 else ''}{margin_text} m", margin_phrase(available, required),
              "Positive means there is room to spare"),
     ]
     technical = [
@@ -181,7 +194,7 @@ def terrain_brief(result) -> Brief:
         Fact("Clearance ratio", ratio_value(r), "available / required clearance", ratio_meaning(r)),
         Fact("First Fresnel radius", f"{fmt(r.first_fresnel_radius_m)} m", "at the tightest point",
              "Radius of the zone that should stay mostly free of obstacles"),
-        Fact("Fresnel zone clear", f"{r.percent_fresnel_clear * 100:.0f}% of the first Fresnel radius",
+        Fact("Fresnel zone clear", f"{fresnel_pct_text(r.percent_fresnel_clear)}% of the first Fresnel radius",
              f"clear ≥{CLEAR_THRESHOLD * 100:.0f}%, marginal ≥{OBSTRUCTED_THRESHOLD * 100:.0f}%",
              "Negative means the terrain is above the line of sight" if r.percent_fresnel_clear < 0
              else "Share of the first Fresnel radius that is clear at the critical point"),

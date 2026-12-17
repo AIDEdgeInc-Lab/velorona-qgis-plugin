@@ -16,6 +16,7 @@ from typing import List, Optional
 from . import history as hist
 from .model import CLEAR, NO_DATA, Brief, fmt, signed, worst
 from .terrain import CRITICAL_POINT_DEFINITION, margin_phrase
+from .edges import edge_text, pair_text
 from .weather import SELECTION_STATION, STATION_SEARCH_RADIUS_KM, STATION_WINDOW_MINUTES
 
 _RANK_ORDER = ["CLEAR", "NO DATA", "WATCH", "AT RISK", "CRITICAL"]  # same order as model._RANK
@@ -128,11 +129,12 @@ def _status(q, ctx) -> Answer:
 
 def _clearance_sentences(t: Brief) -> str:
     d = t.data
-    return (f"Available terrain clearance is {fmt(d['terrain_clearance_m'])} m"
-            + (f" (negative: the terrain is {fmt(-d['terrain_clearance_m'])} m above the line of sight)"
+    have, need = pair_text(d["terrain_clearance_m"], d["required_clearance_m"])
+    return (f"Available terrain clearance is {have} m"
+            + (f" (negative: the terrain is {edge_text(-d['terrain_clearance_m'], (0.0,))} m above the line of sight)"
                if d["terrain_clearance_m"] < 0 else "") + ".\n"
-            f"Required clearance is {fmt(d['required_clearance_m'])} m.\n"
-            f"The margin is {signed(d['margin_m'])} m. "
+            f"Required clearance is {need} m.\n"
+            f"The margin is {'+' if d['margin_m'] > 0 else ''}{edge_text(d['margin_m'], (0.0,))} m. "
             f"{margin_phrase(d['terrain_clearance_m'], d['required_clearance_m'])}.")
 
 
@@ -161,7 +163,7 @@ def _critical(q, ctx) -> Answer:
     return Answer(
         f"The tightest point on the path is {fmt(d['critical_distance_from_a_km'])} km from {d['site_a_name']} "
         f"(lat {d['critical_latitude']:.5f}, lon {d['critical_longitude']:.5f}).\n"
-        f"Clearance there is {fmt(d['terrain_clearance_m'])} m against {fmt(d['required_clearance_m'])} m required "
+        f"Clearance there is {pair_text(d['terrain_clearance_m'], d['required_clearance_m'])[0]} m against {pair_text(d['terrain_clearance_m'], d['required_clearance_m'])[1]} m required "
         f"({signed(d['margin_m'])} m).",
         [CRITICAL_POINT_DEFINITION] + _short_evidence(t))
 

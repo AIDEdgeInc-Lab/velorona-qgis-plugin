@@ -20,6 +20,15 @@ def band(x):
     return sum(x >= e for e in (0.3, 0.7, 1.0))
 
 
+def shown_band(text, margin):
+    """The band a shown dB text puts a reader in: a number, or "<x" / ">x" meaning just under / over x."""
+    if text[0] == "<":
+        return band((float(text[1:]) - 1e-9) / margin)
+    if text[0] == ">":
+        return band((float(text[1:]) + 1e-9) / margin)
+    return band(float(text) / margin)
+
+
 def _surfaces(db, margin=M):
     res = weather_at(db, margin)
     brief = W.exposure_brief(res)
@@ -32,15 +41,16 @@ def test_every_shown_value_stays_in_the_band_of_the_status(db, status):
     brief, csv, book = _surfaces(db)
     assert brief.status == status
     shown = brief.key_facts[1].value.removesuffix(" dB")
-    assert band(float(shown) / M) == band(db / M), shown
+    assert shown_band(shown, M) == band(db / M), shown
     assert f"({shown} dB)" in brief.reason
-    left = float(brief.key_facts[2].value.removesuffix(" dB"))
-    assert (left > 0) == (db < M) or (db > M and left == 0)          # a remainder below the margin never reads 0.0
-    assert left == pytest.approx(M - float(shown), abs=1e-6)
+    left = brief.key_facts[2].value.removesuffix(" dB")
+    if shown[0] not in "<>":
+        assert (float(left) > 0) == (db < M) or (db > M and float(left) == 0)          # a remainder below the margin never reads 0.0
+        assert float(left) == pytest.approx(M - float(shown), abs=1e-6)
     csv_db = db_below_text(db, M)
-    assert f"{csv_db} dB" in csv and band(float(csv_db) / M) == band(db / M)
+    assert f"{csv_db} dB" in csv and shown_band(csv_db, M) == band(db / M)
     assert f"{ratio_pct_text(db / M)}% of the fade margin" in csv
-    assert band(float(ratio_pct_text(db / M)) / 100) == band(db / M)
+    assert shown_band(ratio_pct_text(db / M), 100.0) == band(db / M)
     for body in (csv, book):
         assert status in body and f"{csv_db} dB" in body
         assert "larger than the fade margin" not in body
@@ -48,11 +58,11 @@ def test_every_shown_value_stays_in_the_band_of_the_status(db, status):
 
 def test_the_reported_cases_read_correctly():
     under, equal = W.exposure_brief(weather_at(31.996)), W.exposure_brief(weather_at(32.0))
-    assert (under.status, under.key_facts[1].value, under.key_facts[2].value) == (AT_RISK, "31.99 dB", "+0.01 dB")
+    assert (under.status, under.key_facts[1].value, under.key_facts[2].value) == (AT_RISK, "31.996 dB", "+0.004 dB")
     assert (equal.status, equal.key_facts[1].value, equal.key_facts[2].value) == (CRITICAL, "32.0 dB", "0.0 dB")
     assert "meets or exceeds the fade margin (32 dB)" in equal.reason
     assert W.exposure_brief(weather_at(22.39)).key_facts[1].value == "22.39 dB"
-    assert ratio_pct_text(22.39 / 32) == "69.97" and ratio_pct_text(math.nextafter(0.7, 0)) == "69.9999"
+    assert ratio_pct_text(22.39 / 32) == "69.97" and ratio_pct_text(math.nextafter(0.7, 0)) == "<70"
 
 
 @pytest.mark.parametrize("margin", [32.0, 32.5, 32.004, 17.3, 1.0])
@@ -62,9 +72,14 @@ def test_values_next_to_every_edge_for_other_margins(margin):
             db = edge * margin + delta
             for d in (1, 2):
                 text = db_below_text(db, margin, d)
-                assert band(float(text) / margin) == band(db / margin), (db, margin, d, text)
+                assert shown_band(text, margin) == band(db / margin), (db, margin, d, text)
+                if text[0] in "<>":
+                    continue
+                assert float(text) == round(db, len(text.partition(".")[2]))     # an ordinary rounding, never a truncation
+                if abs(delta) > 1e-6:
+                    assert float(text) / margin != pytest.approx(edge, abs=1e-12)     # a value off an edge never reads as the edge
                 left = float(fade_left_text(text, margin))
-                assert left == pytest.approx(margin - float(text), abs=5e-5)
+                assert left == pytest.approx(margin - float(text), abs=5e-6)
     assert f"{margin:g}" in W.exposure_brief(weather_at(margin / 2, margin)).reason
 
 

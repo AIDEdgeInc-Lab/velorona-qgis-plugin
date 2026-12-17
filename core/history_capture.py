@@ -19,6 +19,7 @@ from typing import List, Optional, Tuple
 
 from . import eccc_coverage
 from .history_store import HistoryRecord, HistoryStore, to_utc_text, utc_text
+from .presentation.bands import exact_attenuation_db, exact_ratio
 from .presentation.weather import weather_status
 
 MODEL_SOURCE_MAX = 120
@@ -126,8 +127,8 @@ def records_from_result(result, store: HistoryStore, now: float) -> Tuple[List[H
         ts, _src = model_ts_for_link
         e = mw.exposure
         base = dict(ts=ts, fetched_ts=fetched_now, source="aei-mw-exposure", entity_id=link_id, entity_type="link", kind="model", derived=True)
-        add(metric="rain_attenuation_estimate", value=e.attenuation.predicted_attenuation_db, unit="dB", **base)
-        add(metric="exposure_ratio", value=e.exposure_ratio, unit="ratio", **base)
+        add(metric="rain_attenuation_estimate", value=exact_attenuation_db(e), unit="dB", **base)       # unrounded: views round, the store does not
+        add(metric="exposure_ratio", value=exact_ratio(e), unit="ratio", **base)
         add(metric="status", value=weather_status(e, getattr(mw, "withheld", None))[0], unit="enum", **base)
     return out, skipped
 

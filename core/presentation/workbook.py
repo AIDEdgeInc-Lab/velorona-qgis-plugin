@@ -25,8 +25,9 @@ from typing import List, Optional
 from .. import attribution
 from . import registry
 from .ask import AskContext
+from .edges import excel_places, pair_places, places_for
 from .model import NOT_DETERMINED, fmt, type_label
-from .terrain import CRITICAL_POINT_DEFINITION, profile_rows
+from .terrain import FRESNEL_EDGES, RATIO_EDGES, CRITICAL_POINT_DEFINITION, profile_rows
 from .weather import SELECTION_STATION
 from .xlsx import FILLS, Cell, Sheet, header, write_workbook
 
@@ -164,6 +165,18 @@ _TERRAIN_ROWS = [
 ]
 
 
+def _truthful(key: str, value: float, numfmt, available=None, required=None):
+    """The terrain number format with as many decimals as this value needs not to look like it is on another side of a boundary."""
+    if numfmt is None:
+        return numfmt
+    shown = len(numfmt.split(";")[0].partition(".")[2])
+    if key in ("terrain_clearance_m", "required_clearance_m", "clearance_m") and None not in (available, required):
+        return excel_places(numfmt, pair_places(available, required, shown))
+    edges = {"clearance_ratio": RATIO_EDGES, "percent_fresnel_clear": FRESNEL_EDGES, "margin_m": (0.0,), "clearance_m": (0.0,),
+             "terrain_clearance_m": (0.0,)}.get(key)
+    return excel_places(numfmt, places_for(value, edges, shown)) if edges else numfmt
+
+
 def _link_analysis(ctx: AskContext) -> Sheet:
     t = ctx.terrain
     if t is None:
@@ -174,6 +187,8 @@ def _link_analysis(ctx: AskContext) -> Sheet:
         value = t.data.get(key)
         if key == "samples" and t.data.get("elevation_source") and "Open-Meteo" not in t.data["elevation_source"]:
             meaning = t.data["elevation_source"]        # a raster the user chose: say so instead of the online wording
+        if value is not None:
+            numfmt = _truthful(key, value, numfmt, t.data.get("terrain_clearance_m"), t.data.get("required_clearance_m"))
         rows.append([label, Cell(value, fmt=numfmt) if value is not None else NOT_DETERMINED, unit, compared, meaning])
     return Sheet("LINK ANALYSIS", rows, widths=[28, 16, 11, 46, 52], freeze=1)
 
@@ -271,7 +286,7 @@ def _elevation(result, ctx: AskContext) -> Sheet:
         row = []
         for key, _, numfmt in _ELEV_COLS:
             v = p[key]
-            row.append(("YES" if v else "") if key == "critical" else (NOT_DETERMINED if v is None else Cell(v, fmt=numfmt)))
+            row.append(("YES" if v else "") if key == "critical" else (NOT_DETERMINED if v is None else Cell(v, fmt=_truthful(key, v, numfmt))))
         rows.append(row)
     return Sheet("ELEVATION-TERRAIN", rows, widths=[8, 16, 12, 12, 14, 12, 18, 16, 16, 12, 16, 10], freeze=1)
 

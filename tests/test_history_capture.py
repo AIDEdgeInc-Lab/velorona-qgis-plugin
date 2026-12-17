@@ -45,7 +45,7 @@ def test_the_three_derived_numbers_are_marked_derived_and_belong_to_the_link(tmp
     derived = {r.metric: r for r in recs if r.derived}
     assert set(derived) == {"rain_attenuation_estimate", "exposure_ratio", "status"}
     assert all(r.entity_type == "link" and r.kind == "model" and r.entity_id == s.entity_hash(res.exposure.link.id) for r in derived.values())
-    assert derived["rain_attenuation_estimate"].value == res.exposure.attenuation.predicted_attenuation_db and derived["rain_attenuation_estimate"].unit == "dB"
+    assert derived["rain_attenuation_estimate"].value == res.exposure.attenuation.exact_attenuation_db and derived["rain_attenuation_estimate"].unit == "dB"
     assert derived["status"].unit == "enum" and derived["status"].value in ("CLEAR", "WATCH", "AT RISK", "CRITICAL")
 
 

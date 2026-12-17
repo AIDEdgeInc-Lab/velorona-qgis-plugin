@@ -255,6 +255,8 @@ def weather_edges():
                       and "100.0% of" not in body)
             if db == 22.39:
                 check(f"{db} dB, {label}: never shown as 70 %", "22.4 dB" not in body and "70.0% of" not in body)
+        if db == 31.996:
+            check("31.996 dB is shown as itself, not cut to 31.99", "31.996 dB" in body)
         csv = export.result_to_csv(plugin.dock._result)
         check(f"{db} dB: CSV states {status} and {text} dB", f"{status} --" in csv and f"{text}" in csv)
 

@@ -113,7 +113,7 @@ class HistoryDialog(QDialog):
         if entity is not None and records:
             hours = self.window_combo.currentData()
             summary = history_changes.compute_changes(records, entity, now, hours, entity_label=history_view.label_for(entity, self._known))
-            lines = history_changes.sentences(summary)
+            lines = history_changes.sentences(summary, known_margins=history_changes.margins(records))
             body += ("<div class='sec'>What changed</div>" + "".join(f"<p>{history_view._esc(t)}</p>" for t in lines)) if lines else ""
         body += history_view.timeline_html(records, now, self._known)
         self.view.setHtml(style + body)

@@ -12,7 +12,7 @@ changelog=2.1.2 - Fixes: a result can no longer stay on screen or be exported fo
     FIXED (2.1.2)
     - After a Velorona layer was deleted or the project changed, selecting a link could fail and leave the previous link's result and export in place. A QGIS restart was needed.
     - A terrain or weather analysis that finishes after you selected something else, or deselected, is not shown.
-    - Weather values are no longer rounded across a status edge: 31.996 dB of a 32 dB margin no longer reads 32.0 dB.
+    - Shown numbers no longer contradict a status: 31.996 dB of a 32 dB margin no longer reads 32.0 dB, and a clearance ratio of 0.999 no longer reads 1.00x. History shows 0.6997 as 0.6997, not 0.70.
     - US data: no more "Feature has too many attributes" on load; US layers fill again after a project is reopened.
     CHANGED (2.1.2)
     - Links that share the same two ends are listed in the panel so each can be selected.

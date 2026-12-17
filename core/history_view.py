@@ -30,12 +30,12 @@ def label_for(entity_id: str, known: Optional[Dict[str, str]] = None) -> str:
     return entity_id
 
 
-def _value_text(r: HistoryRecord) -> str:
+def _value_text(r: HistoryRecord, margin: Optional[float] = None) -> str:
     if r.value is None:
         return f"NO DATA" + (f" ({_esc(r.nodata_reason)})" if r.nodata_reason else "")
     if isinstance(r.value, str):
         return _esc(r.value)
-    return _esc(f"{r.value:.{C.contract().PRECISION.get(r.metric, 1)}f}")
+    return _esc(C.value_text(r.metric, r.value, margin))
 
 
 def timeline_html(records: Iterable[HistoryRecord], now: float, known: Optional[Dict[str, str]] = None) -> str:
@@ -44,6 +44,7 @@ def timeline_html(records: Iterable[HistoryRecord], now: float, known: Optional[
     if not records:
         return empty_html()
     parts: List[str] = []
+    fade = C.margins(records)
     for kind, title in KIND_TITLES:
         rows = sorted((r for r in records if r.kind == kind), key=lambda r: r.ts, reverse=True)
         if not rows:
@@ -52,7 +53,7 @@ def timeline_html(records: Iterable[HistoryRecord], now: float, known: Optional[
         for r in rows:
             derived = " <span class='note'>(calculated from the values above)</span>" if r.derived else ""
             body.append(
-                f"<tr><td>{_esc(label_for(r.entity_id, known))}: {_esc(C.contract().LABELS.get(r.metric, r.metric))}{derived}</td><td><b>{_value_text(r)}</b></td>"
+                f"<tr><td>{_esc(label_for(r.entity_id, known))}: {_esc(C.contract().LABELS.get(r.metric, r.metric))}{derived}</td><td><b>{_value_text(r, fade.get((r.entity_id, r.ts)))}</b></td>"
                 f"<td>{_esc(r.unit)}</td><td>{_esc(r.source)}</td><td>{_esc(r.ts.replace('T', ' ').replace('Z', ' UTC'))}</td>"
                 f"<td>{_esc(C.age_text(now, r.ts))}</td></tr>")
         parts.append(f"<div class='sec'>{_esc(title)}</div><table class='grid'><tr><th>Item</th><th>Value</th><th>Unit</th><th>Source</th><th>As of</th>"
@@ -83,7 +84,7 @@ def changes_html(records: Iterable[HistoryRecord], entity_labels: Dict[str, str]
         spans = []
         for entity_id, name in entity_labels.items():
             summary = C.compute_changes(records, entity_id, now, n, entity_label=name)
-            for change, text in zip(summary["changes"], C.sentences(summary)):
+            for change, text in zip(summary["changes"], C.sentences(summary, known_margins=C.margins(records))):
                 if change["result"] == "insufficient_history":
                     spans.append(change.get("available_hours", 0))
                 else:

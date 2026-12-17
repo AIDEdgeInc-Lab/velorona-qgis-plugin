@@ -32,7 +32,7 @@ def test_status_at_each_edge(ratio, status):
 def test_31_996_dB_of_32_is_not_critical_and_not_shown_as_32():
     e = exposure(31.996)
     assert weather_status(e)[0] == AT_RISK
-    assert bands.db_below_text(31.996, 32.0) == "31.99"
+    assert bands.db_below_text(31.996, 32.0) == "31.996"
 
 
 def test_22_39_of_32_shows_69_97_percent():
@@ -45,7 +45,11 @@ def test_22_39_of_32_shows_69_97_percent():
 @pytest.mark.parametrize("d", [1e-3, 1e-5, 1e-8, 0, -1e-8, -1e-5, -1e-3])
 def test_display_keeps_the_band(edge, d):
     r = edge + d
-    assert bands._band(float(bands.ratio_pct_text(r))) == bands._band(r * 100)
+    text = bands.ratio_pct_text(r)
+    if text[0] in "<>":
+        assert text == f"{'<' if r < edge else '>'}{edge * 100:g}" and (r < edge) == (text[0] == "<")
+    else:
+        assert bands._band(float(text) / 100) == bands._band(r), (r, text)
 
 
 def test_an_older_library_without_the_exact_fields_behaves_as_before():

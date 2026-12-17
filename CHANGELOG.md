@@ -12,9 +12,13 @@ link's** result on screen and in the export until QGIS was restarted.
 - Layer references are dropped when layers are removed or the project is cleared. A new selection empties the panel before anything is
   computed, so a failed analysis cannot leave an earlier result. No export button is shown until the result belongs to the selection.
 - A terrain or two-site analysis that finishes after the selection changed is not shown. A cancelled weather request is no longer left "loading".
-- Weather values are no longer rounded across a status edge (30 %, 70 %, the whole fade margin): 31.996 dB of a 32 dB margin is shown as
-  31.99 dB (not 32.0), and 22.39 dB as 22.39 (not 22.4). At or above the margin the text says "meets or exceeds". The remaining fade margin is
-  worked from the value shown, and a fade margin with decimals is shown in full. Status and calculation are unchanged.
+- Shown numbers no longer contradict a status. Where the usual decimals would put a value on the other side of a boundary, or make it read as
+  exactly the boundary, more decimals are shown (an ordinary rounding, never cut off); where six are not enough it is written as "<32" or ">32".
+  Weather (30 %, 70 %, the whole fade margin): 31.996 dB of 32 reads 31.996 dB, not 32.0; 22.39 dB reads 22.39, not 22.4. At or above the margin
+  the text says "meets or exceeds". Terrain (line of sight, 0.5, 1.0 and 1.3 times the requirement, 30 % and 60 % Fresnel): a ratio of 0.999
+  reads 0.999×, not 1.00×. Applies to the panel, CSV, Excel (the cell keeps the full value), batch text columns and History. Status and
+  calculation are unchanged.
+- History now stores the unrounded rain attenuation and exposure ratio. Rows stored by 2.1.1 keep their rounded values and cannot be recovered.
 - Deselecting a link now drops a terrain or weather analysis still on its way, so it cannot refill the panel.
 - US pack loading no longer logs "Feature has too many attributes"; fields are filled by name.
 - US layers refill after a project is reopened in the same session, from the project's own saved pack setting. A missing pack is an error;

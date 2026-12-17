@@ -45,6 +45,7 @@ from ..core.presentation import ask as ask_module
 from ..core.export import _precip_note
 from ..core import weather_freshness
 from ..core.presentation.bands import db_below_text, exact_attenuation_db, exact_ratio, ratio_pct_text
+from ..core.presentation.edges import pair_text
 from ..core.presentation.model import exact
 from ..core.record_source import is_fcc
 from ..core.presentation import freshness
@@ -606,8 +607,8 @@ def _render_terrestrial(result) -> str:
     reference = _field_row("Elevation samples", f"{len(r.profile)} points along path ({'Open-Meteo Elevation API, Copernicus DEM GLO-90' if elevation_source.is_online(result) else elevation_source.source_of(result)})")
     calculated = (
         _field_row("First Fresnel radius (critical point)", f"{r.first_fresnel_radius_m:.1f} m")
-        + _field_row("Required clearance", f"{r.required_clearance_m:.1f} m")
-        + _field_row("Terrain clearance", f"{r.terrain_clearance_m:.1f} m")
+        + _field_row("Required clearance", f"{pair_text(r.terrain_clearance_m, r.required_clearance_m)[1]} m")
+        + _field_row("Terrain clearance", f"{pair_text(r.terrain_clearance_m, r.required_clearance_m)[0]} m")
         + _field_row("Obstruction distance", f"{r.obstruction_distance_km:.1f} km" if r.obstruction_distance_km is not None else None)
         + _field_row("Clearance ratio", ratio_value(r), ratio_meaning(r))
     )

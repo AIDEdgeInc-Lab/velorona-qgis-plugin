@@ -26,7 +26,8 @@ from .evidence_record import identity_lines, source_lines
 from .presentation import freshness
 from .presentation.registry import REFERENCE as REFERENCE_DEM
 from .record_source import frequency_origin, record_labels
-from .presentation.terrain import outcome_note, ratio_meaning, ratio_value, terrain_explanation, terrain_status
+from .presentation.edges import edge_text, pair_text
+from .presentation.terrain import RATIO_EDGES, outcome_note, ratio_meaning, ratio_value, terrain_explanation, terrain_status
 from .presentation.weather import weather_status
 from . import weather_freshness
 
@@ -364,16 +365,16 @@ def _terrestrial_to_csv(result) -> str:
         _evidence_row("First Fresnel radius (critical point)", "Calculated", "aei_link_clearance (ITU-R P.530 Fresnel-zone geometry)",
                       calculated_result=f"{r.first_fresnel_radius_m:.2f} m"),
         _evidence_row("Required clearance (critical point)", "Calculated", "aei_link_clearance (60% of first Fresnel zone)",
-                      calculated_result=f"{r.required_clearance_m:.2f} m"),
+                      calculated_result=f"{pair_text(r.terrain_clearance_m, r.required_clearance_m, 2)[1]} m"),
         _evidence_row("Terrain clearance (critical point)", "Calculated", "aei_link_clearance (earth-curvature-adjusted)",
-                      calculated_result=f"{r.terrain_clearance_m:.2f} m"),
+                      calculated_result=f"{pair_text(r.terrain_clearance_m, r.required_clearance_m, 2)[0]} m"),
         _evidence_row(
             "Obstruction distance from Site A", "Calculated", "aei_link_clearance",
             calculated_result=(f"{r.obstruction_distance_km:.3f} km" if r.obstruction_distance_km is not None else ""),
             interpretation=("" if r.obstruction_distance_km is not None else "Not applicable -- link is not obstructed"),
         ),
         _evidence_row("Clearance ratio", "Calculated", "aei_link_clearance (terrain clearance / required clearance)",
-                      calculated_result=f"{r.clearance_ratio:.3f}", interpretation=_ratio_note(r)),
+                      calculated_result=edge_text(r.clearance_ratio, RATIO_EDGES, 3), interpretation=_ratio_note(r)),
         _evidence_row("Line-of-sight status", "Inferred", "aei_link_clearance",
                       interpretation=("NEAR THRESHOLD" if r.near_threshold else r.los_status.upper())),
         _evidence_row("Terrain status", "Inferred", "Canonical status model (clear below a provisional clearance ratio of 1.3 = WATCH; near threshold is a flag, not a status)",

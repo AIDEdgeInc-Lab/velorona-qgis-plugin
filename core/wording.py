@@ -14,11 +14,13 @@ _MODERATE_PCT, _HIGH_PCT = int(DEFAULT_MODERATE_THRESHOLD * 100), int(DEFAULT_HI
 
 def terrain_explanation(result) -> str:
     """The library's explain() sentence for a LinkClearanceResult, with Map's wording for the two that stated a consequence."""
+    from .presentation.edges import edge_text
     if not result.near_threshold and result.los_status == "marginal":
-        return f"Marginal -- {abs((result.clearance_ratio - 1) * 100):.0f}% below the 60% first Fresnel clearance figure used here."
+        below = edge_text(abs((result.clearance_ratio - 1) * 100), (0.0,), 0)
+        return f"Marginal -- {below}% below the 60% first Fresnel clearance figure used here."
     if not result.near_threshold and result.los_status != "clear":
         where = f" (~{result.obstruction_distance_km:.1f} km from Site A)" if result.obstruction_distance_km is not None else ""
-        return f"Obstructed -- the ground model is {abs(result.terrain_clearance_m):.0f} m above the line of sight{where}."
+        return f"Obstructed -- the ground model is {edge_text(abs(result.terrain_clearance_m), (0.0,), 0)} m above the line of sight{where}."
     return library_explain(result)
 
 
