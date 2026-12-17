@@ -129,6 +129,8 @@ _FIELD_LIST = [
     Field("critical_longitude", "Critical point longitude", "degrees", CALCULATED, "aei_link_clearance", "terrain.critical_point", "WGS84"),
     Field("rain_rate_mm_h", "Rain rate used", "mm/h", MODEL, "Open-Meteo weather model (liquid rain = rain + showers; snow excluded)", "weather.rain_rate_used", "Higher of the two sites' model rain rate"),
     Field("predicted_attenuation_db", "Estimated rain fade", "dB", CALCULATED, "aei_mw_exposure", "weather.attenuation", "Signal removed by rain"),
+    Field("exact_attenuation_db", "Estimated rain fade, unrounded", "dB", CALCULATED, "aei_mw_exposure", "weather.attenuation",
+          "The value the status is decided on"),
     Field("fade_margin_db", "Fade margin", "dB", INPUT, "User dialog or engine default (not published by ISED)", "", "Signal the link can lose before failing"),
     Field("fade_remaining_db", "Fade margin remaining", "dB", CALCULATED, "Velorona presentation layer", "weather.fade_remaining", "Fade margin minus estimated fade"),
     Field("exposure_ratio", "Exposure ratio", "ratio", CALCULATED, "aei_mw_exposure", "weather.exposure_ratio", "Estimated fade / fade margin"),
@@ -146,6 +148,6 @@ STATUS_DEFINITIONS = [
     ("CLEAR", "Nothing needs attention."),
     ("WATCH", "Within limits, but the margin is small or the data is uncertain enough that it could change."),
     ("AT RISK", "Below the required minimum (terrain), or most of the fade margin is estimated to be used, from the current rain rate (weather)."),
-    ("CRITICAL", "Far below the required minimum (terrain), or the rain fade estimated from the current rain rate exceeds the fade margin (weather)."),
+    ("CRITICAL", "Far below the required minimum (terrain), or the rain fade estimated from the current rain rate meets or exceeds the fade margin (weather)."),
     ("NO DATA", "The data needed to decide could not be retrieved. Nothing was substituted."),
 ]

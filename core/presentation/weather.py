@@ -20,9 +20,9 @@ from typing import Dict, Optional
 
 from .. import eccc_coverage, evidence_record, weather_freshness
 from . import history as hist
-from .bands import exact_attenuation_db, exact_ratio, ratio_pct_text
+from .bands import db_below_text, exact_attenuation_db, exact_ratio, fade_left_text, ratio_pct_text
 from .model import (AT_RISK, CLEAR, CRITICAL, NO_DATA, NOT_DETERMINED, WATCH, Brief, Fact, SiteWeather, link_title,
-                    exact, fmt, signed)
+                    exact, fmt)
 
 # Mirrors of aei_mw_exposure.providers.eccc.find_nearest_station's defaults and
 # representativeness' conventions, checked against the library by
@@ -53,18 +53,19 @@ def weather_status(exp, withheld: Optional[str] = None) -> tuple:
     if exp is None:
         return (NO_DATA, "Live weather could not be retrieved for this link.",
                 "No answer: there is no weather data for this link.")
-    fade = exp.attenuation.predicted_attenuation_db
+    fade = exact_attenuation_db(exp)          # the unrounded dB: a margin of 32 dB is not used up by 31.996 dB
     margin = exp.link.fade_margin_db
-    if exact_attenuation_db(exp) >= margin:   # the unrounded dB: a margin of 32 dB is not used up by 31.996 dB
-        return (CRITICAL, f"Estimated rain fade ({fmt(fade)} dB) is larger than the fade margin ({fmt(margin, 0)} dB).",
+    shown, of = db_below_text(fade, margin, 1), exact(margin)
+    if fade >= margin:
+        return (CRITICAL, f"Estimated rain fade ({shown} dB) meets or exceeds the fade margin ({of} dB).",
                 "At the model rain rate, the estimated rain loss is at or above the stated fade margin.")
     if exp.severity == "high":
-        return (AT_RISK, f"Estimated rain fade ({fmt(fade)} dB) uses most of the {fmt(margin, 0)} dB fade margin.",
+        return (AT_RISK, f"Estimated rain fade ({shown} dB) uses most of the {of} dB fade margin.",
                 "At the model rain rate, the estimated rain loss is at least 70% of the stated fade margin.")
     if exp.severity == "moderate":
-        return (WATCH, f"Estimated rain fade ({fmt(fade)} dB) is a noticeable part of the {fmt(margin, 0)} dB fade margin.",
+        return (WATCH, f"Estimated rain fade ({shown} dB) is a noticeable part of the {of} dB fade margin.",
                 "At the model rain rate, the estimated rain loss is 30% to 70% of the stated fade margin.")
-    return (CLEAR, f"Estimated rain fade ({fmt(fade)} dB) is small compared with the {fmt(margin, 0)} dB fade margin.",
+    return (CLEAR, f"Estimated rain fade ({shown} dB) is small compared with the {of} dB fade margin.",
             "At the model rain rate, the estimated rain loss is below 30% of the stated fade margin.")
 
 
@@ -148,15 +149,17 @@ def exposure_brief(mw, param_origins: Optional[dict] = None, weather_error: Opti
         rain_1h = hist.compare(driver_hist, "rain", 1)
         trend = _trend_sentence(driver_name, rain_1h)
 
-    fade_left = link.fade_margin_db - att.predicted_attenuation_db
+    fade_db = exact_attenuation_db(exp)
+    fade_shown = db_below_text(fade_db, link.fade_margin_db, 1)
+    fade_left = link.fade_margin_db - fade_db
     key_facts = [
         Fact("Rain rate used", f"{fmt(exp.rain_rate_mm_h)} mm/h",
              f"the higher of the two sites: {driver_name}"
              + (f" ({fmt(other.rain_mm_h)} mm/h at {other.site_label})" if other and other.rain_mm_h is not None else ""),
              "Model-derived liquid rain; used as a stand-in for rain along the path"),
-        Fact("Estimated rain fade", f"{fmt(att.predicted_attenuation_db)} dB",
-             f"link fade margin {fmt(link.fade_margin_db, 0)} dB", "Estimated signal loss from the rain"),
-        Fact("Fade margin remaining", f"{signed(fade_left)} dB", "fade margin minus estimated rain fade",
+        Fact("Estimated rain fade", f"{fade_shown} dB",
+             f"link fade margin {exact(link.fade_margin_db)} dB", "Estimated signal loss from the rain"),
+        Fact("Fade margin remaining", f"{fade_left_text(fade_shown, link.fade_margin_db)} dB", "fade margin minus estimated rain fade",
              "Positive means the estimated loss is below the margin"),
         Fact("Weather reading", weather_freshness.reading_shown(reading_utc), weather_freshness.SHOWN_NOTE),
         Fact("Path", f"{fmt(att.path_length_km, 2)} km", f"{exact(link.frequency_ghz)} GHz, {link.polarization} polarization"),
@@ -214,7 +217,8 @@ def exposure_brief(mw, param_origins: Optional[dict] = None, weather_error: Opti
         evidence=evidence, changes=changes, sites=sites, caveats=caveats, inspect=inspect,
         data={
             "rain_rate_mm_h": exp.rain_rate_mm_h, "driver_site_id": driver_id, "driver_site": driver_name,
-            "predicted_attenuation_db": att.predicted_attenuation_db, "fade_margin_db": link.fade_margin_db,
+            "predicted_attenuation_db": att.predicted_attenuation_db, "exact_attenuation_db": fade_db,
+            "fade_margin_db": link.fade_margin_db,
             "fade_remaining_db": fade_left, "exposure_ratio": exp.exposure_ratio, "severity": exp.severity,
             "path_length_km": att.path_length_km, "frequency_ghz": link.frequency_ghz,
             "polarization": link.polarization, "specific_attenuation_db_km": att.specific_attenuation_db_km,

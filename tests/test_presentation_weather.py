@@ -104,8 +104,8 @@ def test_status_mapping_covers_every_band():
 def test_critical_means_fade_exceeds_margin():
     fade = _band_cases()
     b = W.exposure_brief(weather_result(rain_a=12.0, rain_b=1.0, fade_margin=fade * 0.9))
-    assert "larger than the fade margin" in b.reason
-    assert b.data["fade_remaining_db"] == pytest.approx(b.data["fade_margin_db"] - b.data["predicted_attenuation_db"])
+    assert "meets or exceeds the fade margin" in b.reason
+    assert b.data["fade_remaining_db"] == pytest.approx(b.data["fade_margin_db"] - b.data["exact_attenuation_db"])
     assert b.data["fade_remaining_db"] < 0
 
 

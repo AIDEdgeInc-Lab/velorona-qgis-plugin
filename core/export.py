@@ -279,6 +279,11 @@ def _ratio_note(r) -> str:
     return f"{ratio_value(r)} the required minimum. {ratio_meaning(r)}."
 
 
+def _attenuation_text(e) -> str:
+    from .presentation.bands import db_below_text, exact_attenuation_db
+    return f"{db_below_text(exact_attenuation_db(e), e.link.fade_margin_db)} dB"
+
+
 def _exposure_text(e) -> str:
     """Exposure ratio with its baseline and the dB it stands for."""
     from .presentation.bands import db_below_text, exact_attenuation_db, exact_ratio, ratio_pct_text
@@ -413,7 +418,7 @@ def _microwave_to_csv(result) -> str:
                       observation_input=f"{_exact(link.frequency_ghz)} GHz, {link.polarization}", interpretation="Assumed / user-provided: supplied by the user, not observed from a source."),
         _evidence_row("Estimated rain attenuation", "Calculated", f"aei_mw_exposure ({att.method})",
                       observation_input=f"{e.rain_rate_mm_h:.1f} mm/h, {_exact(link.frequency_ghz)} GHz, {link.polarization}, {link.length_km:.2f} km",
-                      calculated_result=f"{att.predicted_attenuation_db:.2f} dB", interpretation=att.assumption),
+                      calculated_result=_attenuation_text(e), interpretation=att.assumption),
         _evidence_row("Exposure ratio", "Calculated", "aei_mw_exposure (estimated attenuation / fade margin)",
                       calculated_result=_exposure_text(e)),  # 0.1%: at :.0f,
                       # 99.6% and 100.4% both printed 100%, erasing which side of
@@ -626,7 +631,7 @@ def _link_investigation_to_csv(result) -> str:
                           calculated_result=f"{att.path_length_km:.2f} km"),
             _evidence_row("Estimated rain attenuation", "Calculated", f"aei_mw_exposure ({att.method})",
                           observation_input=f"{e.rain_rate_mm_h:.1f} mm/h, {_exact(link.frequency_ghz)} GHz, {link.polarization}, {att.path_length_km:.2f} km",
-                          calculated_result=f"{att.predicted_attenuation_db:.2f} dB", interpretation=att.assumption),
+                          calculated_result=_attenuation_text(e), interpretation=att.assumption),
             _evidence_row("Exposure ratio", "Calculated", "aei_mw_exposure (estimated attenuation / fade margin)",
                           calculated_result=_exposure_text(e)),  # 0.1%: at :.0f,
                       # 99.6% and 100.4% both printed 100%, erasing which side of

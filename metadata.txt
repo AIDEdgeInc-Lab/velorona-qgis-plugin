@@ -11,13 +11,14 @@ about=Velorona for QGIS -- Telecom link evidence, inside QGIS. 1. Explore -- Loa
 changelog=2.1.2 - Fixes: a result can no longer stay on screen or be exported for another link.
     FIXED (2.1.2)
     - After a Velorona layer was deleted or the project changed, selecting a link could fail and leave the previous link's result and export in place. A QGIS restart was needed.
-    - A terrain or weather analysis that finishes after you selected something else is not shown.
+    - A terrain or weather analysis that finishes after you selected something else, or deselected, is not shown.
+    - Weather values are no longer rounded across a status edge: 31.996 dB of a 32 dB margin no longer reads 32.0 dB.
     - US data: no more "Feature has too many attributes" on load; US layers fill again after a project is reopened.
     CHANGED (2.1.2)
     - Links that share the same two ends are listed in the panel so each can be selected.
     - US records show the licence expiry date and the data pack's review flags, in the panel, CSV and Excel. This is not operating status.
     - Selecting another record removes the earlier terrain and weather drawings from the map.
-    - Canada data (pending independent data approval): 40 links and 53 sites that ISED lists as not granted or cancelled are no longer included.
+    - Canada data: 40 links and 53 sites that ISED lists as not granted or cancelled are no longer included.
     - Batch terrain output adds two columns at the end: licence_expiry_date and licence_review (US records).
     - Weather status uses rain at the two endpoints only; nothing is integrated along the path. Velorona Map also screens mid-path rain and can show a higher headline.
     2.1.1 - Weather exposure bands use the unrounded ratio. Includes everything in 2.1.0.

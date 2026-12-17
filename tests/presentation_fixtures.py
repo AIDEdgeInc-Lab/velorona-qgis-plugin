@@ -1,5 +1,6 @@
 """Real library objects for the presentation tests -- the analysis functions are
 the libraries' own; only the network edge (elevation lookup, weather) is fixed."""
+import dataclasses
 from types import SimpleNamespace
 
 import aei_link_clearance.terrain as terrain_mod
@@ -61,3 +62,16 @@ def weather_result(rain_a=2.4, rain_b=0.5, freq=18.0, fade_margin=32.0, history=
             station_reports_precipitation=True, model_observation=by_site[s.id])
     return SimpleNamespace(kind="microwave-exposure", exposure=exposure, representativeness=reps,
                            weather_errors={}, history=history or {})
+
+
+def weather_at(db: float, fade_margin: float = 32.0, observation_only=None):
+    """A weather result whose unrounded attenuation is exactly ``db``: the library's own objects, with the three numbers that follow from it set the way
+    aei_mw_exposure 0.3.x derives them (2 decimals, 3 decimals, bands on the unrounded ratio)."""
+    if observation_only is None:      # imported here: the QGIS suites load this module too, where the package is "velorona"
+        from core.wording import observation_only
+    r = weather_result(rain_a=12.0, rain_b=1.0, fade_margin=fade_margin)
+    e, ratio = r.exposure, db / fade_margin
+    att = dataclasses.replace(e.attenuation, predicted_attenuation_db=round(db, 2), exact_attenuation_db=db)
+    r.exposure = observation_only(dataclasses.replace(e, attenuation=att, exposure_ratio=round(ratio, 3), exposure_ratio_exact=ratio,
+                                                      severity="high" if ratio >= 0.7 else "moderate" if ratio >= 0.3 else "low"))
+    return r

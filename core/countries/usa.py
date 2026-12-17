@@ -1,7 +1,7 @@
 """USA provider: FCC ULS microwave links from the Velorona USA pack (schema ``velorona.us-fcc-uls-micro/1``). Pure stdlib (+ ``requests`` only
 when the source is a URL) -- runs without QGIS.
 
-The pack is NOT shipped inside the plugin: it is ~14 MB gzip / 250,874 links, refreshed weekly by the FCC. The user points the plugin at a
+The pack is NOT shipped inside the plugin: it is ~15 MB / about 250,000 links, refreshed weekly by the FCC. The user points the plugin at a
 pack source -- a local directory or an https URL -- and the provider reads ``index.json`` plus the 1 x 1 degree tiles that touch the
 requested extent. Nothing is read for the rest of the country.
 

@@ -1484,8 +1484,9 @@ class VeloronaPlugin:
         live requests."""
         count = layer.selectedFeatureCount()
         if count == 0:
+            # Deselected: the panel empties AND anything still on its way for that selection is dropped, so it cannot fill the panel again.
+            self._invalidate_assessment()
             if self.dock is not None:
-                self.dock.show_empty_state()
                 if not self._selecting_from_table:
                     self.dock.records.clear_selection()      # no highlighted row may outlive the map selection it mirrored
             return

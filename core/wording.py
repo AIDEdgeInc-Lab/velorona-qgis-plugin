@@ -24,7 +24,10 @@ def terrain_explanation(result) -> str:
 
 def observation_only(exposure):
     """The library's LinkExposure with Map's operational note."""
-    att, margin = f"{exposure.attenuation.predicted_attenuation_db:.1f}", f"{exposure.link.fade_margin_db:.0f}"
+    from .presentation.bands import db_below_text, exact_attenuation_db
+    from .presentation.model import exact
+    att = db_below_text(exact_attenuation_db(exposure), exposure.link.fade_margin_db, 1)
+    margin = exact(exposure.link.fade_margin_db)
     if exposure.severity == "high":
         note = (f"Estimated attenuation ({att} dB) is at or above {_HIGH_PCT}% of the stated fade margin ({margin} dB). "
                 "Calculated from model rain; no outage or hardware data used.")

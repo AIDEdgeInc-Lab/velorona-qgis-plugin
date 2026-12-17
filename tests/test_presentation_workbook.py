@@ -98,7 +98,8 @@ def test_weather_raw_data_equals_engine_values_exactly():
     assert raw["weather.rain_rate_mm_h"][1] == e.rain_rate_mm_h
     assert raw["weather.fade_margin_db"][1] == e.link.fade_margin_db
     assert raw["weather.exposure_ratio"][1] == e.exposure_ratio
-    assert raw["weather.fade_remaining_db"][1] == e.link.fade_margin_db - e.attenuation.predicted_attenuation_db
+    assert raw["weather.fade_remaining_db"][1] == e.link.fade_margin_db - e.attenuation.exact_attenuation_db     # 2.1.2: unrounded, so it cannot read 0 below the margin
+    assert raw["weather.exact_attenuation_db"][1] == e.attenuation.exact_attenuation_db
     assert raw["weather.Site A.station_distance_km"][1] == 4.8
     assert raw["weather.Site A.model_rain_mm_h"][1] == 2.4
 

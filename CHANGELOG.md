@@ -3,7 +3,7 @@
 Canonical human-readable version history. (The plugin manager shows the shorter `changelog=` text in `metadata.txt`; this file is the detailed record.)
 Compare any two releases: https://github.com/AIDEdgeInc-Lab/velorona-qgis-plugin/compare/v2.1.1...v2.1.2
 
-## 2.1.2 — release candidate 2026-12-16, not published (compared with 2.1.1)
+## 2.1.2 — 2026-12-16 (compared with 2.1.1)
 
 Why it matters: after a Velorona layer was deleted, or the project was changed, selecting a link could raise an error and leave **another
 link's** result on screen and in the export until QGIS was restarted.
@@ -12,6 +12,10 @@ link's** result on screen and in the export until QGIS was restarted.
 - Layer references are dropped when layers are removed or the project is cleared. A new selection empties the panel before anything is
   computed, so a failed analysis cannot leave an earlier result. No export button is shown until the result belongs to the selection.
 - A terrain or two-site analysis that finishes after the selection changed is not shown. A cancelled weather request is no longer left "loading".
+- Weather values are no longer rounded across a status edge (30 %, 70 %, the whole fade margin): 31.996 dB of a 32 dB margin is shown as
+  31.99 dB (not 32.0), and 22.39 dB as 22.39 (not 22.4). At or above the margin the text says "meets or exceeds". The remaining fade margin is
+  worked from the value shown, and a fade margin with decimals is shown in full. Status and calculation are unchanged.
+- Deselecting a link now drops a terrain or weather analysis still on its way, so it cannot refill the panel.
 - US pack loading no longer logs "Feature has too many attributes"; fields are filled by name.
 - US layers refill after a project is reopened in the same session, from the project's own saved pack setting. A missing pack is an error;
   no other source is substituted.

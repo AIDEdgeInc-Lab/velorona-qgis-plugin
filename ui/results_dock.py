@@ -44,6 +44,7 @@ from ..core.export import NotExportable, result_to_csv, result_to_xlsx
 from ..core.presentation import ask as ask_module
 from ..core.export import _precip_note
 from ..core import weather_freshness
+from ..core.presentation.bands import db_below_text, exact_attenuation_db, exact_ratio, ratio_pct_text
 from ..core.presentation.model import exact
 from ..core.record_source import is_fcc
 from ..core.presentation import freshness
@@ -862,11 +863,11 @@ def _render_link_investigation(result) -> str:
             _field_row("Rain rate used", f"{exp.rain_rate_mm_h:.1f} mm/h", f"driver: {exp.source_site_id}")
             + _field_row("Frequency used", f"{att.freq_ghz:.3f} GHz", note_for("frequency_ghz"))
             + _field_row("Polarization", att.polarization, note_for("polarization"))
-            + _field_row("Fade margin", f"{exp.link.fade_margin_db:.0f} dB", note_for("fade_margin_db"))
+            + _field_row("Fade margin", f"{exact(exp.link.fade_margin_db)} dB", note_for("fade_margin_db"))
             + _field_row("Path length", f"{att.path_length_km:.2f} km")
             + _field_row("Specific attenuation", f"{att.specific_attenuation_db_km:.4f} dB/km")
-            + _field_row("Estimated rain attenuation", f"{att.predicted_attenuation_db:.2f} dB")
-            + _field_row("Exposure ratio", f"{exp.exposure_ratio * 100:.1f}% of the fade margin")
+            + _field_row("Estimated rain attenuation", f"{db_below_text(exact_attenuation_db(exp), exp.link.fade_margin_db)} dB")
+            + _field_row("Exposure ratio", f"{ratio_pct_text(exact_ratio(exp))}% of the fade margin")
             + _field_row("Method", att.method)
         )
         parts.append(_section_html("Calculated exposure", calculated))
@@ -946,9 +947,9 @@ def _render_microwave(result) -> str:
     calculated = (
         f"<p>Method: {_esc(exp.attenuation.method)}</p>"
         f"<pre class='assumption'>{_esc(exp.attenuation.assumption)}</pre>"
-        f"<p>Estimated rain attenuation: <b>{exp.attenuation.predicted_attenuation_db:.2f} dB</b></p>"
-        f"<p>Fade margin (link spec): {link.fade_margin_db:.0f} dB</p>"
-        f"<p>Exposure ratio: {exp.exposure_ratio * 100:.1f}% of the fade margin</p>"
+        f"<p>Estimated rain attenuation: <b>{db_below_text(exact_attenuation_db(exp), link.fade_margin_db)} dB</b></p>"
+        f"<p>Fade margin (link spec): {exact(link.fade_margin_db)} dB</p>"
+        f"<p>Exposure ratio: {ratio_pct_text(exact_ratio(exp))}% of the fade margin</p>"
     )
     inferred = (
         _assessment_html(result) +

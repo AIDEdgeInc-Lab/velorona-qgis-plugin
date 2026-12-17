@@ -200,6 +200,65 @@ def late_result():
         requests.get = original
 
 
+def deselected():
+    import requests
+    original = requests.get
+
+    class Resp:
+        def raise_for_status(self): pass
+
+        def __init__(self, n): self.n = n
+
+        def json(self): return {"elevation": [100.0] * self.n}
+
+    def slow(url, params=None, **k):
+        time.sleep(0.6)
+        return Resp(len(params["latitude"].split(",")))
+    requests.get = slow
+    try:
+        select("WAAA001-1")
+        entry = feature_to_entry(next(links().getFeatures()), "link")
+        params = {"site_a_height_m": 30.0, "site_b_height_m": 30.0, "frequency_ghz": 11.246}
+        layers_before = len(project.mapLayers())
+        plugin._run_in_background("terrain clearance", lambda: terrestrial.analyze_link_record(
+            entry.data, entry.site_a_point, entry.site_b_point, params), plugin._on_terrain_done)
+        links().removeSelection()
+        spin()
+        for _ in range(100):
+            spin(0.1)
+            if plugin._analysis_task is None:
+                break
+        check("a terrain result that arrives after deselection is not shown", plugin.dock._result is None and not exports_enabled(), str(shown_ref()))
+        check("and draws no terrain layer", plugin.terrain_layer is None and len(project.mapLayers()) <= layers_before)
+    finally:
+        requests.get = original
+    select("WAAA001-1")
+    result = plugin.dock._result
+    links().removeSelection()
+    spin()
+    plugin._finish_link_weather(result, ("k2",), (0, 0, 0, 0), "nodata", "late weather answer")
+    check("weather that arrives after deselection does not refill the panel", plugin.dock._result is None and not exports_enabled())
+
+
+def weather_edges():
+    """The panel's own HTML (every view) and the exports at the band edges, from the bundled library's own objects."""
+    from presentation_fixtures import weather_at
+    from velorona.core.wording import observation_only
+    for db, status, text in ((31.996, "AT RISK", "31.99"), (32.0, "CRITICAL", "32.0"), (22.39, "WATCH", "22.39")):
+        plugin._show_result(weather_at(db, observation_only=observation_only))
+        view = plugin.dock.view_combo
+        for index, label in enumerate(("Summary", "Details", "Evidence")):
+            view.setCurrentIndex(index)
+            body = plugin.dock.browser.toPlainText()
+            if db == 31.996:
+                check(f"{db} dB, {label}: never shown as the whole margin", "32.00 dB" not in body and "fade (32.0 dB)" not in body
+                      and "100.0% of" not in body)
+            if db == 22.39:
+                check(f"{db} dB, {label}: never shown as 70 %", "22.4 dB" not in body and "70.0% of" not in body)
+        csv = export.result_to_csv(plugin.dock._result)
+        check(f"{db} dB: CSV states {status} and {text} dB", f"{status} --" in csv and f"{text}" in csv)
+
+
 def cancelled_weather():
     select("WAAA001-1")
     result = plugin.dock._result
@@ -299,7 +358,7 @@ def limitations():
           "Licence expiry date on record: 2031-02-01" in export.result_to_csv(plugin.dock._result))
 
 
-for title, fn in (("US schema", schema), ("deleted Shared endpoints layer", deleted_layer), ("failed analysis", failed_analysis), ("late terrain result", late_result), ("cancelled weather", cancelled_weather), ("new project", new_project), ("reopened project", reopen), ("saved pack gone", missing_pack), ("records sharing a path", shared_path), ("licence limitations", limitations),):
+for title, fn in (("US schema", schema), ("deleted Shared endpoints layer", deleted_layer), ("failed analysis", failed_analysis), ("late terrain result", late_result), ("deselection", deselected), ("weather band edges", weather_edges), ("cancelled weather", cancelled_weather), ("new project", new_project), ("reopened project", reopen), ("saved pack gone", missing_pack), ("records sharing a path", shared_path), ("licence limitations", limitations),):
     scenario(title, fn)
 
 plugin.unload()
