@@ -39,6 +39,7 @@ from qgis.PyQt.QtWidgets import (
 
 from ..core.terrain_rules import near_site_text
 from ..core import attribution, eccc_coverage, elevation_source, messages, record_review
+from ..core.evidence_record import RAIN_METHOD
 from ..core.export import NotExportable, result_to_csv, result_to_xlsx
 from ..core.presentation import ask as ask_module
 from ..core.export import _precip_note
@@ -221,7 +222,7 @@ class VeloronaResultsDock(QDockWidget):
         if ctx is None or view == "evidence" or getattr(self._result, "weather_pending", False):
             # A link whose weather is still loading shows its record with a 'Loading weather' note; Summary/Details would otherwise call it NO DATA.
             self.browser.setHtml(_with_review(self._result, report_style(self._dark), _render_html(self._result, self._dark))
-                                 + attribution.html(attribution.credit_parts(self._result)))
+                                 + _rain_method(self._result) + attribution.html(attribution.credit_parts(self._result)))
             return
         brief = (ctx.terrain or ctx.weather)
         render = operational_view.render_summary if view == "summary" else operational_view.render_details
@@ -238,7 +239,7 @@ class VeloronaResultsDock(QDockWidget):
         if 120 < avail < charts.WIDTH:
             body = body.replace("<img src=", f"<img width='{avail}' src=")
         self.browser.setHtml(_with_review(self._result, report_style(self._dark), report_style(self._dark) + body)
-                             + attribution.html(attribution.credit_parts(self._result)))
+                             + _rain_method(self._result) + attribution.html(attribution.credit_parts(self._result)))
 
     def _rerender(self) -> None:
         self._render_current()
@@ -336,6 +337,12 @@ class VeloronaResultsDock(QDockWidget):
     def _on_elevation_clicked(self):
         if self.elevation_profile_requested:
             self.elevation_profile_requested()
+
+
+def _rain_method(result) -> str:
+    """Under every weather result, in every view: where the rain was read."""
+    weather = getattr(result, "kind", "") == "microwave-exposure" or getattr(result, "exposure", None) is not None
+    return f"<p class='caveat'>{_esc(RAIN_METHOD)}</p>" if weather else ""
 
 
 def _with_review(result, style: str, html_body: str) -> str:

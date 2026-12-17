@@ -29,7 +29,7 @@ refused up front when the input is larger than the limit, and has an optional pa
 
 ## Output
 A line layer with each link's own geometry and the columns in `core/batch.COLUMNS` (ids, status, reason, terrain class, distance/bearing, frequency and its origin, both heights and their origins, Fresnel radius,
-required/available clearance, margin, ratio, percent Fresnel clear, critical distance, elevation samples and source). The optional CSV has the same rows under a `# ` header with the product, library versions,
+required/available clearance, margin, ratio, percent Fresnel clear, critical distance, elevation samples and source; since 2.1.2 also `licence_expiry_date` and `licence_review` at the end, filled for US licence records only). The optional CSV has the same rows under a `# ` header with the product, library versions,
 curvature convention, what a row means and the counts. Input geometry and attributes are never modified; endpoints are reprojected to EPSG:4326 for the calculation only.
 
 ## How it is checked

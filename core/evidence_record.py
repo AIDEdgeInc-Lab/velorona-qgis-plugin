@@ -74,6 +74,10 @@ def _snapshot_sha256(path: str) -> str:
     return _SNAPSHOT_SHA[path]
 
 
+RAIN_METHOD = ("Weather status uses the model rain rate at the two endpoints only (the higher of the two). No rain is sampled or integrated along the "
+               "path. Velorona Map also screens mid-path rain, so its headline can be higher for the same link.")
+
+
 def identity_lines(decision: bool = True, weather: bool = False) -> list:
     """Product, spec, library and convention lines. ``decision`` adds the curvature convention (terrain); ``weather`` adds the open rain-table caveat."""
     lines = [f"Product: Velorona for QGIS {product_version()}; decision spec {SPEC_VERSION}",
@@ -82,6 +86,7 @@ def identity_lines(decision: bool = True, weather: bool = False) -> list:
         lines.append(f"Earth-curvature convention: {CURVATURE_CONVENTION}")
     if weather:
         lines.append(rain_table_notice() or RAIN_MODEL_CHECKED)
+        lines.append(RAIN_METHOD)
     return lines
 
 

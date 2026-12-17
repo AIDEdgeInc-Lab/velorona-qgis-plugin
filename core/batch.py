@@ -26,7 +26,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from typing import Callable, Iterable, List, Optional, Tuple
 
-from . import csvsafe, elevation_source
+from . import csvsafe, elevation_source, record_review
 from .evidence_record import identity_lines
 from .presentation import terrain as pterrain
 from .presentation.model import AT_RISK, CLEAR, CRITICAL, NO_DATA, WATCH
@@ -64,6 +64,8 @@ COLUMNS = [
     "critical_distance_from_a_km", "elevation_samples", "elevation_source",
     "error_type",
     "source_row",      # 2.0.1: the input CSV's row number (header = row 1) when the batch reads Velorona Map's link_template.csv; empty for a layer
+    # 2.1.2: what a single-link export says about a US licence record. Appended, so earlier columns keep their positions; empty for other records.
+    "licence_expiry_date", "licence_review",
 ]
 
 
@@ -100,6 +102,8 @@ class BatchRow:
     elevation_source: Optional[str] = None
     error_type: Optional[str] = None
     source_row: Optional[int] = None
+    licence_expiry_date: Optional[str] = None
+    licence_review: Optional[str] = None
 
     def as_dict(self) -> dict:
         return {c: getattr(self, c) for c in COLUMNS}
@@ -136,10 +140,20 @@ def _id_of(attrs: dict, index: int) -> Tuple[str, str]:
     return (str(link_id) if link_id not in (None, "") else f"row-{index}"), (str(auth) if auth not in (None, "") else f"row-{index}")
 
 
+def _licence_fields(attrs: dict) -> dict:
+    """Same sentences as the single-link export (core/record_review.py), without the closing scope line, which the CSV header states once."""
+    lines = record_review.lines(attrs)
+    if not lines:
+        return {}
+    expiry = attrs.get("expiration_date")
+    return {"licence_expiry_date": str(expiry) if expiry is not None and str(expiry) not in ("", "NULL") else None,
+            "licence_review": " ".join(lines[:-1]) or None}
+
+
 def _base_row(index: int, link: BatchLink, status: str, reason: str = "", **extra) -> BatchRow:
     link_id, auth = _id_of(link.attrs, index)
     return BatchRow(batch_index=index, source_fid=link.fid, link_id=link_id, authorization_number=auth, country=link.attrs.get("country") or None,
-                    source=str(link.attrs.get("source") or ""), status=status, reason=reason, source_row=link.attrs.get("source_row"), **extra)
+                    source=str(link.attrs.get("source") or ""), status=status, reason=reason, source_row=link.attrs.get("source_row"), **_licence_fields(link.attrs), **extra)
 
 
 def _row_from_result(index: int, link: BatchLink, res) -> BatchRow:
@@ -412,6 +426,7 @@ def batch_to_csv(batch: BatchResult) -> str:
         "Status: CLEAR/WATCH/AT RISK/CRITICAL = terrain result (WATCH = clearance ratio below a provisional 1.3, not validated); NO DATA = a required input is missing or invalid, "
         "or elevation data was unavailable (reason given; nothing guessed); ERROR = unexpected failure for that link (type and message given); NOT RUN = not attempted (limit or cancel).",
         _elevation_line(batch),
+        *([f"licence_expiry_date / licence_review: {record_review.SCOPE}"] if any(r.licence_review for r in batch.rows) else []),
         *identity_lines(decision=True),
         f"Batch: {len(batch.rows)} link(s); " + ", ".join(f"{s} {counts[s]}" for s in ALL_STATUSES if counts[s]) + (" -- run cancelled" if batch.canceled else ""),
         f"Limit per run: {batch.max_links}. Started {batch.started_utc}; finished {batch.finished_utc}.",

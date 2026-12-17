@@ -20,12 +20,15 @@ link's** result on screen and in the export until QGIS was restarted.
 - Records with the same two ends are listed in the panel; each is selected on its own. The A to B direction is the record's end order, not a
   transmit direction.
 - US records with a licence expiry date or review flags show an "FCC record review" block (panel, CSV, Excel), worded as in Velorona Map.
-  The batch terrain output does not carry it yet.
+  The batch terrain output (layer and CSV) carries it in two columns appended after `source_row`: `licence_expiry_date`, `licence_review`.
+  Existing columns keep their names and positions; a script that requires an exact column list needs updating.
+- Weather method stated in the panel, exports, plugin description and guide text: status uses the model rain rate at the two endpoints only.
+  No rain is integrated along the path. Velorona Map also screens mid-path rain, so the two can differ in headline for the same link.
 - Selecting another record removes the terrain and weather drawings of the earlier analysis.
 
 Bundled libraries are unchanged from 2.1.1.
 
-### Data: Canada (ISED, same 2026-09-01 source file)
+### Data: Canada (ISED, same 2026-09-01 source file) — PENDING INDEPENDENT DATA APPROVAL
 - Records whose ISED authorization status is not granted (`NG`) or cancelled (`-4`, `-2`) are no longer bundled: 40 links and 53 sites
   removed (16,916 links, 24,806 sites). No link was added or changed. This is licensing status, not operating status.
 

@@ -9,11 +9,23 @@ The base map and the optional USGS aerial imagery / topographic layers are basem
 U.S. Federal Communications Commission, Universal Licensing System (ULS) public access database, microwave services (`l_micro`). The data is a public record; it is **licensee-reported record data, not a field measurement**. Attribution used on the layer and in exports (from the pack's own metadata): *"Source: U.S. Federal Communications Commission, Universal Licensing System (ULS) public access database, microwave services (l_micro). Data as published; not endorsed by the FCC."* The source-file date and the pack-build date are shown with it.
 
 ## Getting the data in (a local pack)
-The plugin's default source, `https://map.velorona.ai/data/us/` (and `us-overview.json` next to it), is served only to browsers signed in on map.velorona.ai. **The plugin has no sign-in**, so it answers HTTP 401, and Velorona shows a warning instead of data. Either use the Map in a signed-in browser, or load a local pack:
+The plugin's default source, `https://map.velorona.ai/data/us/`, is served only to browsers signed in on map.velorona.ai. **The plugin has no sign-in**, so it answers HTTP 401 and Velorona shows a warning. Use the US data pack instead. It needs **no account and no access to any private repository**.
 
-1. Download `l_micro.zip` from `https://data.fcc.gov/download/pub/uls/complete/l_micro.zip`.
-2. In a copy of the [Velorona Map repository](https://github.com/AIDEdgeInc-Lab/velorona-map), run `python3 scripts/build_us_fcc_pack.py --raw <path to l_micro.zip> --source-file-updated YYYY-MM-DD --generated-date YYYY-MM-DD` (standard library only; the pack is written to `build/us/`). Builder 1.1.0 or later includes record antenna heights.
-3. In QGIS: **Explore: USA Data Setup… → Choose a folder…** and pick that `us` folder.
+### Install the pack
+1. Get the pack ZIP and its `SHA256SUMS` from AID Edge (published with the plugin's releases at https://github.com/AIDEdgeInc-Lab/velorona-qgis-plugin/releases when available).
+2. Check the download: `shasum -a 256 -c SHA256SUMS` (macOS, Linux) or `Get-FileHash <zip>` (Windows) and compare.
+3. Unzip into a **new** folder. Do not unzip over an older pack.
+4. In QGIS: **Explore: USA Data Setup… → Choose a folder…** and pick the `us` folder. Keep `us-overview.json` next to it.
+5. Wait for **Ready** (it shows the link count and the FCC source file date), then **Use this data**.
+
+### Which date is the data
+The pack is a snapshot of one FCC file. Its date is in the pack's `README.txt`, in the setup window, on the layer and in every export. It does not update itself.
+
+### Replacing a pack
+Unzip the new pack into a new folder and choose it in USA Data Setup. A saved QGIS project keeps its own folder until you do that and save the project again. If the folder is moved or deleted, Velorona says so and loads no other source. Stored history is kept under the public reference (call sign and number); within AID Edge's published packs a reference is not reused for a different path.
+
+### Licence records, not operation
+A pack lists licences the FCC file marks Active. Licence status, expiry date and review flags describe the record; they do not show whether a link is operating. Check the current record in the FCC Universal Licensing System before relying on a link.
 
 With a working source, in a Velorona project (after **Explore: Load Public Data**), pan or zoom to the United States:
 * **Zoomed out** (a view too large to draw records): the **USA overview**, a few pale count bubbles, if `us-overview.json` is next to the pack folder. They are presence, not records: not selectable and not listed in Records.
@@ -33,7 +45,7 @@ A `.json` source (an older regional-extract file, set through the environment va
 * **Frequency** — highest of the record's frequencies, in MHz ÷ 1000 → GHz. Observed while unchanged; Assumed once you change it.
 * **Antenna heights** — the FCC "Height to Center RAAT" value from USA pack builder 1.1.0, **Observed**, licensee-reported. The FCC definitions state neither unit nor reference; metres above ground is inferred from the data, and the source text says so (Map `parity/contract/HEIGHTS_CONTRACT.md` section 2). Without a record height you enter one (Assumed); none is assumed.
 * **Polarization, fade margin** — Assumed (not published by the FCC).
-* **Weather** — Open-Meteo model values. The ECCC station/radar cross-check covers Canada only; for US links it reports "Not determined". A highest frequency below 1 GHz is outside the rain model's range: **weather NO DATA** (13,079 of 250,874 links, 5.21 %); terrain is still decided.
+* **Weather** — Open-Meteo model values at the two endpoints only (the higher rain rate is used; nothing is integrated along the path; Velorona Map also screens mid-path rain). The ECCC station/radar cross-check covers Canada only; for US links it reports "Not determined". A highest frequency below 1 GHz is outside the rain model's range: **weather NO DATA** (13,079 of 250,874 links, 5.21 %); terrain is still decided.
 * **Terrain** — Open-Meteo elevation (Copernicus GLO-90, a 90 m surface model). A rate-limited or failed lookup is reported as unavailable elevation (NO DATA with the reason), never as a status.
 * **Site A / Site B** follow the pack's ordering, not a transmit / receive role.
 

@@ -102,7 +102,7 @@ def test_the_csv_export_has_source_row_and_the_csv_preamble():
     out = B.batch_to_csv(run("rejections.csv"))
     assert "Input: a link_template.csv file" in out and "never Observed" in out
     table = list(csv.reader(io.StringIO("\n".join(ln for ln in out.splitlines() if not ln.startswith("#")))))
-    assert table[0] == B.COLUMNS and table[0][-1] == "source_row"
+    assert table[0] == B.COLUMNS and table[0][-3:] == ["source_row", "licence_expiry_date", "licence_review"]
     assert [r[B.COLUMNS.index("source_row")] for r in table[1:]] == ["2", "9", "10", "12", "3", "4", "5", "6", "7", "8", "11"]   # analysed rows in file order, then rejected rows (as the Map lists them)
 
 

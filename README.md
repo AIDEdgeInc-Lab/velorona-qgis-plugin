@@ -4,6 +4,8 @@
 
 Velorona puts public fixed-service telecom infrastructure (Canada and the United States) on your QGIS map, checks whether a radio link has line-of-sight clearance, estimates its rain exposure, and gives you the evidence behind every answer: what was observed, what was calculated, and what was assumed. It is for telecom and microwave-link engineers, spectrum and infrastructure analysts, and GIS users who need an answer and its justification, not just a number.
 
+**Weather method.** Weather status uses the model rain rate at the two endpoints only (the higher of the two). No rain is sampled or integrated along the path. Velorona Map also screens mid-path rain, so its headline can be higher for the same link.
+
 ## Explore → Select → Analyze → Evidence → Export
 
 1. **Explore** — Load public telecom infrastructure and your own data.
