@@ -1,6 +1,6 @@
 # Velorona for QGIS
 
-**Velorona QGIS Plugin 2.1.0** — Telecom link evidence, inside QGIS.
+**Velorona QGIS Plugin 2.1.2** — Telecom link evidence, inside QGIS.
 
 Velorona puts public fixed-service telecom infrastructure (Canada and the United States) on your QGIS map, checks whether a radio link has line-of-sight clearance, estimates its rain exposure, and gives you the evidence behind every answer: what was observed, what was calculated, and what was assumed. It is for telecom and microwave-link engineers, spectrum and infrastructure analysts, and GIS users who need an answer and its justification, not just a number.
 
@@ -161,17 +161,32 @@ preference that affects every plugin and project.
 
 Velorona is published in the **QGIS Plugin Repository** ([plugins.qgis.org/plugins/velorona](https://plugins.qgis.org/plugins/velorona/)) and as a ZIP on [GitHub Releases](https://github.com/AIDEdgeInc-Lab/velorona-qgis-plugin/releases). In QGIS: **Plugins → Manage and Install Plugins**, search for *Velorona* and install; or download the ZIP from GitHub and use **Install from ZIP**. That is all: no Python Console, no pip.
 
-**Upgrading from 1.x:** install 2.1.0 over it as usual, then restart QGIS once so the bundled libraries are used. Your local history and QGIS settings are kept.
+**Upgrading from 1.x:** install the current version over it as usual, then restart QGIS once so the bundled libraries are used. Your local history and QGIS settings are kept.
 
 ## Latest QGIS release
 
-**2.0.4** — [velorona-2.0.4.zip](https://github.com/AIDEdgeInc-Lab/velorona-qgis-plugin/releases/download/v2.0.4/velorona-2.0.4.zip) ([release notes](https://github.com/AIDEdgeInc-Lab/velorona-qgis-plugin/releases/tag/v2.0.4)). Install it with Plugins → Manage and Install Plugins → **Install from ZIP**, or search for *Velorona* in the Plugin Manager once the version is listed on plugins.qgis.org. All releases: [GitHub Releases](https://github.com/AIDEdgeInc-Lab/velorona-qgis-plugin/releases).
+**2.1.2** — [velorona-2.1.2.zip](https://github.com/AIDEdgeInc-Lab/velorona-qgis-plugin/releases/download/v2.1.2/velorona-2.1.2.zip) ([release notes](https://github.com/AIDEdgeInc-Lab/velorona-qgis-plugin/releases/tag/v2.1.2); SHA-256 `0b5bf6d4fd4bc5cf56d9ac0dc01a7ff53b8cfb88bd41769834e8810ee73caba7`). Install it with Plugins → Manage and Install Plugins → **Install from ZIP**, then restart QGIS. All releases: [GitHub Releases](https://github.com/AIDEdgeInc-Lab/velorona-qgis-plugin/releases).
+
+**Where it is available.** The ZIP above is on GitHub now. In the Plugin Manager, *Velorona* shows 2.1.2 only once the QGIS plugin repository ([plugins.qgis.org/plugins/velorona](https://plugins.qgis.org/plugins/velorona/)) has approved it; until then the Plugin Manager offers 2.1.1.
+
+**United States data pack** (separate free download, FCC file dated 2026-12-13: 250,326 links, 147,735 sites): [velorona-us-fcc-pack-2026-12-13.zip](https://github.com/AIDEdgeInc-Lab/velorona-qgis-plugin/releases/download/v2.1.2/velorona-us-fcc-pack-2026-12-13.zip), [SHA256SUMS](https://github.com/AIDEdgeInc-Lab/velorona-qgis-plugin/releases/download/v2.1.2/SHA256SUMS) (`5a24785f018e085d6d6753597fe5b73f31fa956e66fccead5e2e2ba69dc8d13a`) and [INSTALL.txt](https://github.com/AIDEdgeInc-Lab/velorona-qgis-plugin/releases/download/v2.1.2/INSTALL.txt). Details: [docs/USA.md](docs/USA.md).
+
+## Learn more
+
+- [Velorona Map](https://map.velorona.ai/) (browser companion; mid-path weather screening; Pro adds network review and reports) and its [guide, including the Velorona for QGIS section](https://map.velorona.ai/guide#qgis)
+- Videos: [QGIS playlist](https://www.youtube.com/playlist?list=PLSGSLLnnTa10) and [Map playlist](https://www.youtube.com/playlist?list=PLAMN04sn1iZk) on the [Velorona channel](https://www.youtube.com/@VeloronaByAIDEdgeInc). Recorded before 2.1, so some screens differ.
+- Documentation: [docs/USA.md](docs/USA.md), [docs/BATCH_TERRAIN.md](docs/BATCH_TERRAIN.md), [CHANGELOG.md](CHANGELOG.md)
+- Questions and problems: [GitHub issues](https://github.com/AIDEdgeInc-Lab/velorona-qgis-plugin/issues)
 
 ## Version history
 
 ### What's new in 2.x
 
-**2.1.0** (not yet released) — Same terrain decision rules as Velorona Map: no verdict without antenna heights, terrain sampled about every 200 m (50 to 500 points), record antenna heights used, US data from a local pack, a local DEM for batches, and a weather verdict only from a current rain reading. Some links show a different verdict or obstruction location than in 2.0.4.
+**2.1.2** — Results and exports can no longer belong to another link after a layer, selection or project change; shown numbers never read as a boundary they have not reached (31.996 dB of 32 dB, a 0.999 clearance ratio, History 0.6997); links with the same two ends can each be selected; US records show licence expiry and review flags; the US data pack is a separate download; Canada: 40 links and 53 sites ISED lists as not granted or cancelled are removed. Weather method stated: endpoints only. Details: [CHANGELOG.md](CHANGELOG.md).
+
+**2.1.1** — Weather exposure bands use the unrounded ratio. Includes everything in 2.1.0.
+
+**2.1.0** (included in 2.1.1 and later) — Same terrain decision rules as Velorona Map: no verdict without antenna heights, terrain sampled about every 200 m (50 to 500 points), record antenna heights used, US data from a local pack, a local DEM for batches, and a weather verdict only from a current rain reading. Some links show a different verdict or obstruction location than in 2.0.4.
 
 **2.0.4** — Zero findings on the plugins.qgis.org scan (Bandit and flake8): code-style fixes in Velorona and in the bundled libraries ([PATCHES.md](PATCHES.md)). No behaviour change.
 
@@ -193,4 +208,4 @@ Earlier releases: 1.1.9 field readability and stated data status; 1.1.8 satellit
 
 ## Status
 
-Version 2.1.0, for QGIS 4.x. Automated tests run headless on QGIS 4.2.2. Velorona is decision support for operational analysis, not a field measurement and not an outage prediction.
+Version 2.1.2, for QGIS 4.x. Automated tests run headless on QGIS 4.2.2. Velorona is decision support for operational analysis, not a field measurement and not an outage prediction.

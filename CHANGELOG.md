@@ -36,7 +36,7 @@ link's** result on screen and in the export until QGIS was restarted.
 
 Bundled libraries are unchanged from 2.1.1.
 
-### Data: Canada (ISED, same 2026-09-01 source file) — PENDING INDEPENDENT DATA APPROVAL
+### Data: Canada (ISED, same 2026-09-01 source file) — independently checked against the raw ISED file, 2026-12-16
 - Records whose ISED authorization status is not granted (`NG`) or cancelled (`-4`, `-2`) are no longer bundled: 40 links and 53 sites
   removed (16,916 links, 24,806 sites). No link was added or changed. This is licensing status, not operating status.
 
